@@ -75,7 +75,6 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
       long lastChange = System.currentTimeMillis();
       int lastProgress = -1;
       String lastState = "";
-      boolean slowHintShown = false;
       while (!isStopped() && System.currentTimeMillis() < deadline) {
         sleep(POLL_INTERVAL_MS);
         if (isStopped()) {
@@ -105,13 +104,12 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
           lastProgress = job.progress;
           lastState = job.state;
           lastChange = now;
-          slowHintShown = false;
-        } else if (!slowHintShown && now - lastChange >= SLOW_HINT_MS) {
-          slowHintShown = true;
-          listener.onProgress("slow", job.progress, "");
-          continue;
         }
-        listener.onProgress(job.state, job.progress, job.message);
+        if (now - lastChange >= SLOW_HINT_MS && !"queue".equals(job.state)) {
+          listener.onProgress("slow", job.progress, job.message);
+        } else {
+          listener.onProgress(job.state, job.progress, job.message);
+        }
       }
       if (!isStopped()) {
         throw new Exception(Lang.tr("youtube.video_error_timeout"));

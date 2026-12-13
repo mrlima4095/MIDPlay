@@ -128,7 +128,10 @@ public final class YoutubeVideoJobScreen extends BaseForm {
       }
       statusItem.setText(text);
     } else if ("slow".equals(state)) {
-      statusItem.setText(Lang.tr("youtube.video_slow"));
+      statusItem.setText(
+          message != null && message.length() > 0
+              ? message
+              : Lang.tr("youtube.video_slow"));
     } else if (message != null && message.length() > 0) {
       statusItem.setText(message);
     } else {
