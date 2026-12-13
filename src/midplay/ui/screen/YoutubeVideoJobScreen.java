@@ -6,11 +6,13 @@ import javax.microedition.lcdui.Displayable;
 import javax.microedition.lcdui.Gauge;
 import javax.microedition.lcdui.StringItem;
 import midplay.MIDPlay;
+import midplay.model.Track;
 import midplay.net.NokiaTubeApi;
 import midplay.net.NokiaTubeJobOperation;
 import midplay.net.YoutubeApi;
 import midplay.ui.BaseForm;
 import midplay.ui.Navigator;
+import midplay.ui.PlayerNavHelper;
 import midplay.util.Lang;
 
 /**
@@ -23,6 +25,8 @@ public final class YoutubeVideoJobScreen extends BaseForm {
   private final Gauge gauge;
   private final StringItem statusItem = new StringItem(null, "");
   private final Command openCommand;
+  private final Command retryCommand;
+  private final Command audioCommand;
   private NokiaTubeJobOperation operation;
   private String resultUrl;
   private boolean resultShown;
@@ -36,6 +40,8 @@ public final class YoutubeVideoJobScreen extends BaseForm {
     append(gauge);
     append(statusItem);
     openCommand = new Command(Lang.tr("youtube.video_open"), Command.SCREEN, 1);
+    retryCommand = new Command(Lang.tr("youtube.retry"), Command.SCREEN, 1);
+    audioCommand = new Command(Lang.tr("youtube.video_audio_fallback"), Command.SCREEN, 2);
     statusItem.setText(Lang.tr("youtube.video_preparing"));
     start();
   }
@@ -43,6 +49,10 @@ public final class YoutubeVideoJobScreen extends BaseForm {
   protected void handleCommand(Command c, Displayable d) {
     if (c == openCommand) {
       openResult();
+    } else if (c == retryCommand) {
+      retry();
+    } else if (c == audioCommand) {
+      playAudio();
     }
   }
 
@@ -69,11 +79,12 @@ public final class YoutubeVideoJobScreen extends BaseForm {
             width,
             height,
             new NokiaTubeJobOperation.Listener() {
-              public void onProgress(final int progress, final String message) {
+              public void onProgress(
+                  final String state, final int progress, final String message) {
                 navigator.callSerially(
                     new Runnable() {
                       public void run() {
-                        updateProgress(progress, message);
+                        updateProgress(state, progress, message);
                       }
                     });
               }
@@ -99,7 +110,7 @@ public final class YoutubeVideoJobScreen extends BaseForm {
     MIDPlay.startOperation(operation);
   }
 
-  private void updateProgress(int progress, String message) {
+  private void updateProgress(String state, int progress, String message) {
     if (cancelled || resultShown) {
       return;
     }
@@ -110,7 +121,15 @@ public final class YoutubeVideoJobScreen extends BaseForm {
       value = 100;
     }
     gauge.setValue(value);
-    if (message != null && message.length() > 0) {
+    if ("queue".equals(state)) {
+      String text = Lang.tr("youtube.video_queue");
+      if (message != null && message.length() > 0) {
+        text += " " + message;
+      }
+      statusItem.setText(text);
+    } else if ("slow".equals(state)) {
+      statusItem.setText(Lang.tr("youtube.video_slow"));
+    } else if (message != null && message.length() > 0) {
       statusItem.setText(message);
     } else {
       statusItem.setText(Lang.tr("youtube.video_converting"));
@@ -183,6 +202,43 @@ public final class YoutubeVideoJobScreen extends BaseForm {
     }
     gauge.setValue(0);
     statusItem.setText(message);
+    addCommand(retryCommand);
+    addCommand(audioCommand);
+  }
+
+  /** Starts a new conversion. The server reuses the previous job when the request is identical. */
+  private void retry() {
+    if (cancelled || operation != null) {
+      return;
+    }
+    removeCommand(retryCommand);
+    removeCommand(audioCommand);
+    resultShown = false;
+    resultUrl = null;
+    gauge.setValue(0);
+    statusItem.setText(Lang.tr("youtube.video_preparing"));
+    start();
+  }
+
+  /** Fallback when the server cannot deliver video: keep the S60Tube audio playback. */
+  private void playAudio() {
+    String id = value(YoutubeApi.VIDEO_ID);
+    if (id.length() == 0) {
+      return;
+    }
+    String title = value(YoutubeApi.VIDEO_TITLE);
+    if (title.length() == 0) {
+      title = id;
+    }
+    Track track =
+        new Track(
+            "youtube_" + id,
+            title,
+            YoutubeApi.audioUrl(id),
+            YoutubeApi.parseDurationSeconds(value(YoutubeApi.VIDEO_DURATION)),
+            value(YoutubeApi.VIDEO_CHANNEL),
+            YoutubeApi.thumbnailUrl(id));
+    PlayerNavHelper.playSingleTrack(title, track, navigator);
   }
 
   private void stopOperation() {

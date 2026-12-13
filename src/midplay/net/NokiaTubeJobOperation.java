@@ -3,8 +3,10 @@ package midplay.net;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.TimerTask;
 import javax.microedition.io.HttpConnection;
 import midplay.store.SettingsManager;
+import midplay.util.Lang;
 import midplay.util.Utils;
 
 /**
@@ -15,9 +17,17 @@ import midplay.util.Utils;
 public final class NokiaTubeJobOperation extends NetworkOperation {
   private static final long POLL_INTERVAL_MS = 1500L;
   private static final long JOB_TIMEOUT_MS = 20L * 60L * 1000L;
+  /** Shows a hint when the server stays on the same step for this long. */
+  private static final long SLOW_HINT_MS = 90L * 1000L;
+  /** Closes one request that stops responding so a dead connection cannot block the job forever. */
+  private static final long HTTP_TIMEOUT_MS = 30L * 1000L;
 
   public interface Listener {
-    void onProgress(int progress, String message);
+    /**
+     * Called for every poll and when the job takes too long. {@code state} is the raw NokiaTube
+     * state ({@code queue}, {@code run} or {@code slow}) so the screen can use its own wording.
+     */
+    void onProgress(String state, int progress, String message);
 
     void onDone(String url, String audioUrl);
 
@@ -58,10 +68,14 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
       }
       jobId = NokiaTubeApi.parseJobId(playReply);
       if (jobId.length() == 0) {
-        throw new Exception(NokiaTubeApi.parseError(playReply));
+        throw new Exception(friendlyError(NokiaTubeApi.parseError(playReply)));
       }
 
       long deadline = System.currentTimeMillis() + JOB_TIMEOUT_MS;
+      long lastChange = System.currentTimeMillis();
+      int lastProgress = -1;
+      String lastState = "";
+      boolean slowHintShown = false;
       while (!isStopped() && System.currentTimeMillis() < deadline) {
         sleep(POLL_INTERVAL_MS);
         if (isStopped()) {
@@ -84,32 +98,86 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
           if (message == null || message.length() == 0) {
             message = job.state;
           }
-          throw new Exception(message);
+          throw new Exception(friendlyError(message));
         }
-        String message = job.message;
-        listener.onProgress(job.progress, message);
+        long now = System.currentTimeMillis();
+        if (job.progress != lastProgress || !job.state.equals(lastState)) {
+          lastProgress = job.progress;
+          lastState = job.state;
+          lastChange = now;
+          slowHintShown = false;
+        } else if (!slowHintShown && now - lastChange >= SLOW_HINT_MS) {
+          slowHintShown = true;
+          listener.onProgress("slow", job.progress, "");
+          continue;
+        }
+        listener.onProgress(job.state, job.progress, job.message);
       }
       if (!isStopped()) {
-        throw new Exception("timeout");
+        throw new Exception(Lang.tr("youtube.video_error_timeout"));
       }
     } catch (Exception e) {
       if (!isStopped()) {
-        listener.onError(e);
+        listener.onError(new Exception(friendlyException(e)));
       }
     } finally {
-      if (jobId != null && !isStopped() && !finished) {
-        try {
-          get(NokiaTubeApi.stopUrl(jobId));
-        } catch (Exception e) {
-        }
+      if (jobId != null && jobId.length() > 0 && !finished) {
+        stopJob(jobId);
       }
     }
   }
 
   protected void handleError(Exception e) {
     if (!isStopped()) {
-      listener.onError(e);
+      listener.onError(new Exception(friendlyException(e)));
     }
+  }
+
+  /**
+   * NokiaTube reports extraction failures in Vietnamese (sometimes without accents). Replace the
+   * known cases with a clear message in the app language and keep the raw text for unknown errors.
+   */
+  private static String friendlyError(String message) {
+    if (message == null) {
+      return Lang.tr("youtube.video_error");
+    }
+    String lower = message.toLowerCase();
+    if (lower.indexOf("đã dừng") >= 0
+        || lower.indexOf("dừng") >= 0
+        || lower.indexOf("da dung") >= 0) {
+      return Lang.tr("youtube.video_error_stopped");
+    }
+    if (lower.indexOf("chặn ip") >= 0
+        || lower.indexOf("chan ip") >= 0
+        || lower.indexOf("tải được video") >= 0
+        || lower.indexOf("tai duoc video") >= 0) {
+      return Lang.tr("youtube.video_error_server");
+    }
+    if (lower.indexOf("unavailable") >= 0
+        || lower.indexOf("not available") >= 0
+        || lower.indexOf("private video") >= 0
+        || lower.indexOf("removed") >= 0) {
+      return Lang.tr("youtube.video_error_unavailable");
+    }
+    if (lower.indexOf("empty job response") >= 0) {
+      return Lang.tr("youtube.video_error");
+    }
+    if (message.length() == 0) {
+      return Lang.tr("youtube.video_error");
+    }
+    return message;
+  }
+
+  private static String friendlyException(Exception e) {
+    if (e instanceof IOException) {
+      String message = e.getMessage();
+      if (message != null && message.startsWith("HTTP ")) {
+        return Lang.tr("youtube.video_error_http") + " (" + message + ")";
+      }
+      return Lang.tr("youtube.video_error_network");
+    }
+    String message = e.getMessage();
+    return message == null || message.length() == 0 ? Lang.tr("youtube.video_error") : message;
   }
 
   private NokiaTubeApi.VideoProfile resolveProfile() {
@@ -138,6 +206,28 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
     return NokiaTubeApi.customProfile();
   }
 
+  /** Cancels the job on the server even when the local operation was already stopped. */
+  private void stopJob(String jobId) {
+    HttpConnection connection = null;
+    TimerTask watchdog = null;
+    try {
+      connection = Network.openConnection(NokiaTubeApi.stopUrl(jobId));
+      if (connection == null) {
+        return;
+      }
+      connection.setRequestProperty("User-Agent", "MIDPlay/1.0 (MIDP-2.0; CLDC-1.1)");
+      connection.setRequestMethod(HttpConnection.GET);
+      watchdog = Network.armPlaybackWatchdog(connection, HTTP_TIMEOUT_MS);
+      connection.getResponseCode();
+    } catch (Exception e) {
+    } finally {
+      if (watchdog != null) {
+        watchdog.cancel();
+      }
+      Utils.closeQuietly(connection);
+    }
+  }
+
   private String get(String url) throws Exception {
     if (isStopped()) {
       throw new Exception("cancelled");
@@ -148,6 +238,7 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
         throw new Exception("cancelled");
       }
       HttpConnection connection = null;
+      TimerTask watchdog = null;
       try {
         network = new Network();
         connection = Network.openConnection(current);
@@ -156,6 +247,7 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
         }
         connection.setRequestProperty("User-Agent", "MIDPlay/1.0 (MIDP-2.0; CLDC-1.1)");
         connection.setRequestMethod(HttpConnection.GET);
+        watchdog = Network.armPlaybackWatchdog(connection, HTTP_TIMEOUT_MS);
         int code = connection.getResponseCode();
         if (code == HttpConnection.HTTP_OK) {
           return Utils.bytesToUtf8(readAll(connection));
@@ -175,6 +267,9 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
         }
         throw e;
       } finally {
+        if (watchdog != null) {
+          watchdog.cancel();
+        }
         Utils.closeQuietly(connection);
       }
     }
