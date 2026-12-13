@@ -37,8 +37,6 @@ public final class DownloadsScreen extends BaseList {
       new Command(Lang.tr("download.search"), Command.SCREEN, 9);
   private final Command clearSearchCommand =
       new Command(Lang.tr("download.clear_search"), Command.SCREEN, 10);
-  private final Command editTagsCommand =
-      new Command(Lang.tr("tags.edit"), Command.SCREEN, 11);
   private boolean reorderMode;
   private int reorderPick = -1;
   private Track[] reorderTracks;
@@ -56,7 +54,6 @@ public final class DownloadsScreen extends BaseList {
     addCommand(reorderCommand);
     addCommand(searchCommand);
     addCommand(clearSearchCommand);
-    addCommand(editTagsCommand);
     populateItems();
   }
 
@@ -239,25 +236,7 @@ public final class DownloadsScreen extends BaseList {
         searchQuery = "";
         renderList(0);
       }
-    } else if (c == editTagsCommand) {
-      promptEditTags(selected);
     }
-  }
-
-  private void promptEditTags(int selected) {
-    if (!isValidSelection(selected, tracks.length)) {
-      return;
-    }
-    Track track = tracks[selected];
-    String path = track == null ? null : track.getUrl();
-    if (path == null || !path.startsWith("file://") || !path.toLowerCase().endsWith(".mp3")) {
-      navigator.showAlert(Lang.tr("tags.not_mp3"), AlertType.INFO);
-      return;
-    }
-    final String p = path;
-    String name = track.getName() == null ? "" : track.getName();
-    String artist = track.getArtist() == null ? "" : track.getArtist();
-    navigator.forward(new TagEditorScreen(navigator, p, name, artist, new Runnable() { public void run() { downloadManager.invalidateListCaches(); refresh(); } }));
   }
 
   private void startReorder() {
@@ -280,7 +259,6 @@ public final class DownloadsScreen extends BaseList {
     removeCommand(reorderCommand);
     removeCommand(searchCommand);
     removeCommand(clearSearchCommand);
-    removeCommand(editTagsCommand);
     removeCommand(Commands.back());
     removeCommand(Commands.playerNowPlaying());
     addCommand(Commands.formSave());
@@ -340,7 +318,6 @@ public final class DownloadsScreen extends BaseList {
     addCommand(reorderCommand);
     addCommand(searchCommand);
     addCommand(clearSearchCommand);
-    addCommand(editTagsCommand);
     addCommand(Commands.back());
     addCommand(Commands.playerNowPlaying());
   }
