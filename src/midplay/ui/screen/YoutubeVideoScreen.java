@@ -17,7 +17,6 @@ import midplay.ui.DownloadActions;
 import midplay.ui.Navigator;
 import midplay.ui.PlayerNavHelper;
 import midplay.ui.Sharing;
-import midplay.ui.YoutubeVideoPlayback;
 import midplay.util.Lang;
 import midplay.util.Utils;
 
@@ -27,7 +26,6 @@ public final class YoutubeVideoScreen extends BaseForm {
   private final ImageItem imageItem = new ImageItem(null, null, ImageItem.LAYOUT_CENTER, null);
   private final StringItem content = new StringItem(null, "");
   private final Command playCommand;
-  private final Command videoCommand;
   private final Command downloadCommand;
   private final Command saveCommand;
   private final Command removeSavedCommand;
@@ -43,16 +41,14 @@ public final class YoutubeVideoScreen extends BaseForm {
     content.setText(YoutubeApi.videoDetails(this.video));
     append(content);
 
-    playCommand = new Command(Lang.tr("youtube.play"), Command.SCREEN, 2);
-    videoCommand = new Command(Lang.tr("youtube.play_video"), Command.SCREEN, 1);
-    downloadCommand = new Command(Lang.tr("youtube.download"), Command.SCREEN, 3);
-    saveCommand = new Command(Lang.tr("youtube.save"), Command.SCREEN, 4);
-    removeSavedCommand = new Command(Lang.tr("youtube.remove_saved"), Command.SCREEN, 4);
-    shareCommand = new Command(Lang.tr("youtube.share"), Command.SCREEN, 5);
-    browserCommand = new Command(Lang.tr("youtube.open_browser"), Command.SCREEN, 6);
+    playCommand = new Command(Lang.tr("youtube.play"), Command.SCREEN, 1);
+    downloadCommand = new Command(Lang.tr("youtube.download"), Command.SCREEN, 2);
+    saveCommand = new Command(Lang.tr("youtube.save"), Command.SCREEN, 3);
+    removeSavedCommand = new Command(Lang.tr("youtube.remove_saved"), Command.SCREEN, 3);
+    shareCommand = new Command(Lang.tr("youtube.share"), Command.SCREEN, 4);
+    browserCommand = new Command(Lang.tr("youtube.open_browser"), Command.SCREEN, 5);
 
     if (value(YoutubeApi.VIDEO_ID).length() > 0) {
-      addCommand(videoCommand);
       addCommand(playCommand);
       addCommand(downloadCommand);
       addCommand(saveCommand);
@@ -67,8 +63,6 @@ public final class YoutubeVideoScreen extends BaseForm {
   protected void handleCommand(Command c, Displayable d) {
     if (c == Commands.playerNowPlaying()) {
       PlayerNavHelper.showNowPlaying(navigator);
-    } else if (c == videoCommand) {
-      YoutubeVideoPlayback.play(navigator, video);
     } else if (c == playCommand) {
       play();
     } else if (c == downloadCommand) {

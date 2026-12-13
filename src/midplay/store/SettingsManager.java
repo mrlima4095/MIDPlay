@@ -49,15 +49,6 @@ public class SettingsManager {
   private static String currentRedditPath;
   private static int currentRedditAutoTranslate;
   private static String currentYoutubeRegion;
-  private static String currentNokiaTubeUrl;
-  private static int currentYoutubeVideoMode;
-  private static int currentYoutubeProfileMode;
-  private static int currentYoutubeVideoWidth;
-  private static int currentYoutubeVideoHeight;
-  private static int currentYoutubeVideoFps;
-  private static int currentYoutubeVideoKbps;
-  private static int currentYoutubeAudioKbps;
-  private static int currentYoutubeAudioRate;
   private static int currentEconomyMode;
   private static int currentAbLoopFeature;
   private static int currentAnonymousMode;
@@ -196,24 +187,6 @@ public class SettingsManager {
         settings.getInt("redditAutoTranslate", Configuration.DEFAULT_REDDIT_AUTO_TRANSLATE);
     currentYoutubeRegion =
         settings.getString("youtubeRegion", Configuration.DEFAULT_YOUTUBE_REGION);
-    currentNokiaTubeUrl =
-        settings.getString("nokiaTubeUrl", Configuration.DEFAULT_NOKIATUBE_URL);
-    currentYoutubeVideoMode =
-        settings.getInt("youtubeVideoMode", Configuration.YOUTUBE_VIDEO_ASK);
-    currentYoutubeProfileMode =
-        settings.getInt("youtubeProfileMode", Configuration.YOUTUBE_PROFILE_AUTO);
-    currentYoutubeVideoWidth =
-        settings.getInt("youtubeVideoWidth", Configuration.DEFAULT_YOUTUBE_VIDEO_WIDTH);
-    currentYoutubeVideoHeight =
-        settings.getInt("youtubeVideoHeight", Configuration.DEFAULT_YOUTUBE_VIDEO_HEIGHT);
-    currentYoutubeVideoFps =
-        settings.getInt("youtubeVideoFps", Configuration.DEFAULT_YOUTUBE_VIDEO_FPS);
-    currentYoutubeVideoKbps =
-        settings.getInt("youtubeVideoKbps", Configuration.DEFAULT_YOUTUBE_VIDEO_KBPS);
-    currentYoutubeAudioKbps =
-        settings.getInt("youtubeAudioKbps", Configuration.DEFAULT_YOUTUBE_AUDIO_KBPS);
-    currentYoutubeAudioRate =
-        settings.getInt("youtubeAudioRate", Configuration.DEFAULT_YOUTUBE_AUDIO_RATE);
     currentEconomyMode = settings.getInt("economyMode", Configuration.ECONOMY_MODE_OFF);
     currentAbLoopFeature =
         settings.getInt("abLoopFeature", Configuration.AB_LOOP_FEATURE_ON);
@@ -278,15 +251,6 @@ public class SettingsManager {
     settings.put("redditPath", Configuration.DEFAULT_REDDIT_PATH);
     settings.put("redditAutoTranslate", Configuration.DEFAULT_REDDIT_AUTO_TRANSLATE);
     settings.put("youtubeRegion", Configuration.DEFAULT_YOUTUBE_REGION);
-    settings.put("nokiaTubeUrl", Configuration.DEFAULT_NOKIATUBE_URL);
-    settings.put("youtubeVideoMode", Configuration.YOUTUBE_VIDEO_ASK);
-    settings.put("youtubeProfileMode", Configuration.YOUTUBE_PROFILE_AUTO);
-    settings.put("youtubeVideoWidth", Configuration.DEFAULT_YOUTUBE_VIDEO_WIDTH);
-    settings.put("youtubeVideoHeight", Configuration.DEFAULT_YOUTUBE_VIDEO_HEIGHT);
-    settings.put("youtubeVideoFps", Configuration.DEFAULT_YOUTUBE_VIDEO_FPS);
-    settings.put("youtubeVideoKbps", Configuration.DEFAULT_YOUTUBE_VIDEO_KBPS);
-    settings.put("youtubeAudioKbps", Configuration.DEFAULT_YOUTUBE_AUDIO_KBPS);
-    settings.put("youtubeAudioRate", Configuration.DEFAULT_YOUTUBE_AUDIO_RATE);
     settings.put("economyMode", Configuration.ECONOMY_MODE_OFF);
     settings.put("abLoopFeature", Configuration.AB_LOOP_FEATURE_ON);
     settings.put("anonymousMode", Configuration.ANONYMOUS_MODE_OFF);
@@ -745,184 +709,6 @@ public class SettingsManager {
     }
     saveSetting("youtubeRegion", value);
     currentYoutubeRegion = value;
-  }
-
-  /** Base URL of the NokiaTube instance used for YouTube video playback. */
-  public String getNokiaTubeUrl() {
-    if (currentNokiaTubeUrl == null || currentNokiaTubeUrl.length() == 0) {
-      currentNokiaTubeUrl = Configuration.DEFAULT_NOKIATUBE_URL;
-    }
-    return currentNokiaTubeUrl;
-  }
-
-  public void saveNokiaTubeUrl(String url) throws RecordStoreException {
-    String value = url == null ? "" : url.trim();
-    if (value.length() == 0) {
-      value = Configuration.DEFAULT_NOKIATUBE_URL;
-    }
-    if (value.indexOf("://") < 0) {
-      value = "http://" + value;
-    }
-    while (value.endsWith("/")) {
-      value = value.substring(0, value.length() - 1);
-    }
-    saveSetting("nokiaTubeUrl", value);
-    currentNokiaTubeUrl = value;
-  }
-
-  /** Default video playback mode: ask, 3GP, MP4 or the internal MJPEG player. */
-  public int getYoutubeVideoMode() {
-    int value = currentYoutubeVideoMode;
-    if (value < Configuration.YOUTUBE_VIDEO_ASK || value > Configuration.YOUTUBE_VIDEO_MJPEG) {
-      value = Configuration.YOUTUBE_VIDEO_ASK;
-    }
-    return value;
-  }
-
-  public void saveYoutubeVideoMode(int mode) throws RecordStoreException {
-    int value = mode;
-    if (value < Configuration.YOUTUBE_VIDEO_ASK || value > Configuration.YOUTUBE_VIDEO_MJPEG) {
-      value = Configuration.YOUTUBE_VIDEO_ASK;
-    }
-    saveSetting("youtubeVideoMode", value);
-    currentYoutubeVideoMode = value;
-  }
-
-  /** {@link Configuration#YOUTUBE_PROFILE_AUTO} asks the server, custom uses the fields below. */
-  public int getYoutubeProfileMode() {
-    return currentYoutubeProfileMode == Configuration.YOUTUBE_PROFILE_CUSTOM
-        ? Configuration.YOUTUBE_PROFILE_CUSTOM
-        : Configuration.YOUTUBE_PROFILE_AUTO;
-  }
-
-  public void saveYoutubeProfileMode(int mode) throws RecordStoreException {
-    int value =
-        mode == Configuration.YOUTUBE_PROFILE_CUSTOM
-            ? Configuration.YOUTUBE_PROFILE_CUSTOM
-            : Configuration.YOUTUBE_PROFILE_AUTO;
-    saveSetting("youtubeProfileMode", value);
-    currentYoutubeProfileMode = value;
-  }
-
-  public int getYoutubeVideoWidth() {
-    return clamp(
-        currentYoutubeVideoWidth,
-        Configuration.YOUTUBE_VIDEO_WIDTH_MIN,
-        Configuration.YOUTUBE_VIDEO_WIDTH_MAX,
-        Configuration.DEFAULT_YOUTUBE_VIDEO_WIDTH);
-  }
-
-  public void saveYoutubeVideoWidth(int width) throws RecordStoreException {
-    int value =
-        clamp(
-            width,
-            Configuration.YOUTUBE_VIDEO_WIDTH_MIN,
-            Configuration.YOUTUBE_VIDEO_WIDTH_MAX,
-            Configuration.DEFAULT_YOUTUBE_VIDEO_WIDTH);
-    saveSetting("youtubeVideoWidth", value);
-    currentYoutubeVideoWidth = value;
-  }
-
-  public int getYoutubeVideoHeight() {
-    return clamp(
-        currentYoutubeVideoHeight,
-        Configuration.YOUTUBE_VIDEO_HEIGHT_MIN,
-        Configuration.YOUTUBE_VIDEO_HEIGHT_MAX,
-        Configuration.DEFAULT_YOUTUBE_VIDEO_HEIGHT);
-  }
-
-  public void saveYoutubeVideoHeight(int height) throws RecordStoreException {
-    int value =
-        clamp(
-            height,
-            Configuration.YOUTUBE_VIDEO_HEIGHT_MIN,
-            Configuration.YOUTUBE_VIDEO_HEIGHT_MAX,
-            Configuration.DEFAULT_YOUTUBE_VIDEO_HEIGHT);
-    saveSetting("youtubeVideoHeight", value);
-    currentYoutubeVideoHeight = value;
-  }
-
-  public int getYoutubeVideoFps() {
-    return clamp(
-        currentYoutubeVideoFps,
-        Configuration.YOUTUBE_VIDEO_FPS_MIN,
-        Configuration.YOUTUBE_VIDEO_FPS_MAX,
-        Configuration.DEFAULT_YOUTUBE_VIDEO_FPS);
-  }
-
-  public void saveYoutubeVideoFps(int fps) throws RecordStoreException {
-    int value =
-        clamp(
-            fps,
-            Configuration.YOUTUBE_VIDEO_FPS_MIN,
-            Configuration.YOUTUBE_VIDEO_FPS_MAX,
-            Configuration.DEFAULT_YOUTUBE_VIDEO_FPS);
-    saveSetting("youtubeVideoFps", value);
-    currentYoutubeVideoFps = value;
-  }
-
-  public int getYoutubeVideoKbps() {
-    return clamp(
-        currentYoutubeVideoKbps,
-        Configuration.YOUTUBE_VIDEO_KBPS_MIN,
-        Configuration.YOUTUBE_VIDEO_KBPS_MAX,
-        Configuration.DEFAULT_YOUTUBE_VIDEO_KBPS);
-  }
-
-  public void saveYoutubeVideoKbps(int kbps) throws RecordStoreException {
-    int value =
-        clamp(
-            kbps,
-            Configuration.YOUTUBE_VIDEO_KBPS_MIN,
-            Configuration.YOUTUBE_VIDEO_KBPS_MAX,
-            Configuration.DEFAULT_YOUTUBE_VIDEO_KBPS);
-    saveSetting("youtubeVideoKbps", value);
-    currentYoutubeVideoKbps = value;
-  }
-
-  public int getYoutubeAudioKbps() {
-    return clamp(
-        currentYoutubeAudioKbps,
-        Configuration.YOUTUBE_AUDIO_KBPS_MIN,
-        Configuration.YOUTUBE_AUDIO_KBPS_MAX,
-        Configuration.DEFAULT_YOUTUBE_AUDIO_KBPS);
-  }
-
-  public void saveYoutubeAudioKbps(int kbps) throws RecordStoreException {
-    int value =
-        clamp(
-            kbps,
-            Configuration.YOUTUBE_AUDIO_KBPS_MIN,
-            Configuration.YOUTUBE_AUDIO_KBPS_MAX,
-            Configuration.DEFAULT_YOUTUBE_AUDIO_KBPS);
-    saveSetting("youtubeAudioKbps", value);
-    currentYoutubeAudioKbps = value;
-  }
-
-  public int getYoutubeAudioRate() {
-    return clamp(
-        currentYoutubeAudioRate,
-        Configuration.YOUTUBE_AUDIO_RATE_MIN,
-        Configuration.YOUTUBE_AUDIO_RATE_MAX,
-        Configuration.DEFAULT_YOUTUBE_AUDIO_RATE);
-  }
-
-  public void saveYoutubeAudioRate(int rate) throws RecordStoreException {
-    int value =
-        clamp(
-            rate,
-            Configuration.YOUTUBE_AUDIO_RATE_MIN,
-            Configuration.YOUTUBE_AUDIO_RATE_MAX,
-            Configuration.DEFAULT_YOUTUBE_AUDIO_RATE);
-    saveSetting("youtubeAudioRate", value);
-    currentYoutubeAudioRate = value;
-  }
-
-  private static int clamp(int value, int min, int max, int fallback) {
-    if (value < min || value > max) {
-      return fallback;
-    }
-    return value;
   }
 
   public int getEconomyMode() {

@@ -97,14 +97,9 @@ public class Lang {
     "teleprompter.edit", "teleprompter.save", "teleprompter.clear", "teleprompter.empty", "teleprompter.edit_title", "teleprompter.open", "youtube.title", "youtube.search_field", "youtube.loading", "youtube.empty",
     "youtube.results", "youtube.more", "youtube.end", "youtube.channel", "youtube.duration", "youtube.stats", "youtube.link", "youtube.play", "youtube.download", "youtube.save",
     "youtube.remove_saved", "youtube.saved", "youtube.already_saved", "youtube.removed_saved", "youtube.save_error", "youtube.share", "youtube.open_browser", "youtube.browser_error", "youtube.favorites", "youtube.favorites_empty",
-    "youtube.clear_all", "youtube.clear_confirm", "youtube.open", "youtube.remove", "youtube.settings_title", "youtube.region", "youtube.region_auto", "youtube.play_video", "youtube.video_3gp", "youtube.video_mp4",
-    "youtube.video_mjpeg", "youtube.video_download_mp4", "youtube.video_download_3gp", "youtube.video_settings", "youtube.video_progress", "youtube.video_preparing", "youtube.video_converting", "youtube.video_opening", "youtube.video_ready", "youtube.video_download_ready",
-    "youtube.video_link", "youtube.video_open", "youtube.video_error", "youtube.video_error_server", "youtube.video_error_unavailable", "youtube.video_error_timeout", "youtube.video_error_network", "youtube.video_error_http", "youtube.video_error_stopped", "youtube.video_queue",
-    "youtube.video_slow", "youtube.video_audio_fallback", "youtube.video_try_mjpeg", "youtube.video_error_captcha", "youtube.retry", "youtube.video_loading", "youtube.video_buffering", "youtube.settings_nokiatube", "youtube.settings_video_mode", "youtube.video_mode_ask",
-    "youtube.video_mode_3gp", "youtube.video_mode_mp4", "youtube.video_mode_mjpeg", "youtube.settings_profile", "youtube.profile_auto", "youtube.profile_custom", "youtube.settings_width", "youtube.settings_height", "youtube.settings_fps", "youtube.settings_video_kbps",
-    "youtube.settings_audio_kbps", "youtube.settings_audio_rate", "youtube.settings_video_hint", "pinterest.new_board", "pinterest.board_name", "pinterest.board_description", "pinterest.board_name_required", "pinterest.board_created", "pinterest.board_renamed", "pinterest.board_deleted",
-    "pinterest.rename_board", "pinterest.delete_board", "pinterest.delete_board_confirm", "pinterest.my_boards", "pinterest.my_boards_empty", "pinterest.online_board", "pinterest.saving_online", "pinterest.saved_pin_online", "pinterest.saved_many_online", "pinterest.online_save_error",
-    "common.required", "pinterest.edit_board", "pinterest.board_privacy", "pinterest.board_public", "pinterest.board_secret", "menu.subapps_about"
+    "youtube.clear_all", "youtube.clear_confirm", "youtube.open", "youtube.remove", "youtube.settings_title", "youtube.region", "youtube.region_auto", "pinterest.new_board", "pinterest.board_name", "pinterest.board_description",
+    "pinterest.board_name_required", "pinterest.board_created", "pinterest.board_renamed", "pinterest.board_deleted", "pinterest.rename_board", "pinterest.delete_board", "pinterest.delete_board_confirm", "pinterest.my_boards", "pinterest.my_boards_empty", "pinterest.online_board",
+    "pinterest.saving_online", "pinterest.saved_pin_online", "pinterest.saved_many_online", "pinterest.online_save_error", "common.required", "pinterest.edit_board", "pinterest.board_privacy", "pinterest.board_public", "pinterest.board_secret", "menu.subapps_about"
   };
 
   private static class EN {
@@ -284,21 +279,11 @@ public class Lang {
       "Remove from favorites", "Added to favorites", "Already in favorites", "Removed from favorites", "Failed to save favorite",
       "Share", "Open in browser", "Could not open the browser", "YouTube favorites", "No favorite videos yet",
       "Clear favorites", "Clear all YouTube favorites?", "Open", "Remove", "YouTube settings",
-      "Search country", "Automatic (site default)", "Play video", "Play 3GP (Realplayer)", "Play MP4 (Coreplayer)",
-      "Play with built-in player (MJPEG)", "Download video (MP4)", "Download video (3GP)", "Video settings", "Conversion",
-      "Preparing video...", "Converting video...", "Opening player...", "Video ready. Opening the player...", "Video ready to download.",
-      "Video link", "Open video", "Could not prepare this video", "The NokiaTube server could not download this video. YouTube may be blocking the instance IP. Try again, choose another mode or listen to the audio. If it keeps failing, change the server in the video settings.", "This video is not available on YouTube.",
-      "The server took too long to convert the video. Try again or listen to the audio.", "Could not connect to the NokiaTube server. Check the connection and try again.", "The NokiaTube server returned an error.", "Conversion cancelled.", "Waiting in queue...",
-      "The server is still trying to download the video. This can take a few minutes...", "Listen to audio", "Try built-in player (MJPEG)", "The NokiaTube server asked for a verification (captcha). Open the official NokiaTube app, complete the check, then try again.", "Try again",
-      "Loading video...", "Receiving video...", "NokiaTube server", "Default video playback", "Ask every time",
-      "3GP (Realplayer)", "MP4 (Coreplayer)", "Built-in player (MJPEG)", "Video profile", "Automatic (detect device)",
-      "Custom", "Width", "Height", "Frames per second", "Video bitrate (kbps)",
-      "Audio bitrate (kbps)", "Audio sample rate (Hz)", "The video options are sent to NokiaTube when a video is opened.", "New board", "Board name",
-      "Description (optional)", "Enter a board name", "Board created", "Board renamed", "Board deleted",
-      "Rename board", "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found",
-      "Pinterest: {0}", "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest",
-      "This field is required", "Edit board", "Privacy", "Public", "Secret",
-      "Sub-app about"
+      "Search country", "Automatic (site default)", "New board", "Board name", "Description (optional)",
+      "Enter a board name", "Board created", "Board renamed", "Board deleted", "Rename board",
+      "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found", "Pinterest: {0}",
+      "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest", "This field is required",
+      "Edit board", "Privacy", "Public", "Secret", "Sub-app about"
     };
   }
 
@@ -479,21 +464,11 @@ public class Lang {
       "הסר מהמועדפים", "נוסף למועדפים", "כבר במועדפים", "הוסר מהמועדפים", "שמירת המועדף נכשלה",
       "שתף", "פתח בדפדפן", "לא ניתן לפתוח את הדפדפן", "מועדפי יוטיוב", "אין עדיין סרטונים מועדפים",
       "נקה מועדפים", "לנקות את כל מועדפי יוטיוב?", "פתח", "הסר", "הגדרות YouTube",
-      "מדינת החיפוש", "אוטומטי (ברירת מחדל של האתר)", "Play video", "Play 3GP (Realplayer)", "Play MP4 (Coreplayer)",
-      "Play with built-in player (MJPEG)", "Download video (MP4)", "Download video (3GP)", "Video settings", "Conversion",
-      "Preparing video...", "Converting video...", "Opening player...", "Video ready. Opening the player...", "Video ready to download.",
-      "Video link", "Open video", "Could not prepare this video", "The NokiaTube server could not download this video. YouTube may be blocking the instance IP. Try again, choose another mode or listen to the audio. If it keeps failing, change the server in the video settings.", "This video is not available on YouTube.",
-      "The server took too long to convert the video. Try again or listen to the audio.", "Could not connect to the NokiaTube server. Check the connection and try again.", "The NokiaTube server returned an error.", "Conversion cancelled.", "Waiting in queue...",
-      "The server is still trying to download the video. This can take a few minutes...", "Listen to audio", "Try built-in player (MJPEG)", "The NokiaTube server asked for a verification (captcha). Open the official NokiaTube app, complete the check, then try again.", "Try again",
-      "Loading video...", "Receiving video...", "NokiaTube server", "Default video playback", "Ask every time",
-      "3GP (Realplayer)", "MP4 (Coreplayer)", "Built-in player (MJPEG)", "Video profile", "Automatic (detect device)",
-      "Custom", "Width", "Height", "Frames per second", "Video bitrate (kbps)",
-      "Audio bitrate (kbps)", "Audio sample rate (Hz)", "The video options are sent to NokiaTube when a video is opened.", "New board", "Board name",
-      "Description (optional)", "Enter a board name", "Board created", "Board renamed", "Board deleted",
-      "Rename board", "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found",
-      "Pinterest: {0}", "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest",
-      "This field is required", "Edit board", "Privacy", "Public", "Secret",
-      "Sub-app about"
+      "מדינת החיפוש", "אוטומטי (ברירת מחדל של האתר)", "New board", "Board name", "Description (optional)",
+      "Enter a board name", "Board created", "Board renamed", "Board deleted", "Rename board",
+      "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found", "Pinterest: {0}",
+      "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest", "This field is required",
+      "Edit board", "Privacy", "Public", "Secret", "Sub-app about"
     };
   }
 
@@ -674,21 +649,11 @@ public class Lang {
       "Usuń z ulubionych", "Dodano do ulubionych", "Już w ulubionych", "Usunięto z ulubionych", "Nie udało się zapisać ulubionego",
       "Udostępnij", "Otwórz w przeglądarce", "Nie można otworzyć przeglądarki", "Ulubione YouTube", "Brak ulubionych filmów",
       "Wyczyść ulubione", "Wyczyścić wszystkie ulubione YouTube?", "Otwórz", "Usuń", "Ustawienia YouTube",
-      "Kraj wyszukiwania", "Automatycznie (domyślne ustawienie witryny)", "Play video", "Play 3GP (Realplayer)", "Play MP4 (Coreplayer)",
-      "Play with built-in player (MJPEG)", "Download video (MP4)", "Download video (3GP)", "Video settings", "Conversion",
-      "Preparing video...", "Converting video...", "Opening player...", "Video ready. Opening the player...", "Video ready to download.",
-      "Video link", "Open video", "Could not prepare this video", "The NokiaTube server could not download this video. YouTube may be blocking the instance IP. Try again, choose another mode or listen to the audio. If it keeps failing, change the server in the video settings.", "This video is not available on YouTube.",
-      "The server took too long to convert the video. Try again or listen to the audio.", "Could not connect to the NokiaTube server. Check the connection and try again.", "The NokiaTube server returned an error.", "Conversion cancelled.", "Waiting in queue...",
-      "The server is still trying to download the video. This can take a few minutes...", "Listen to audio", "Try built-in player (MJPEG)", "The NokiaTube server asked for a verification (captcha). Open the official NokiaTube app, complete the check, then try again.", "Try again",
-      "Loading video...", "Receiving video...", "NokiaTube server", "Default video playback", "Ask every time",
-      "3GP (Realplayer)", "MP4 (Coreplayer)", "Built-in player (MJPEG)", "Video profile", "Automatic (detect device)",
-      "Custom", "Width", "Height", "Frames per second", "Video bitrate (kbps)",
-      "Audio bitrate (kbps)", "Audio sample rate (Hz)", "The video options are sent to NokiaTube when a video is opened.", "New board", "Board name",
-      "Description (optional)", "Enter a board name", "Board created", "Board renamed", "Board deleted",
-      "Rename board", "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found",
-      "Pinterest: {0}", "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest",
-      "This field is required", "Edit board", "Privacy", "Public", "Secret",
-      "Sub-app about"
+      "Kraj wyszukiwania", "Automatycznie (domyślne ustawienie witryny)", "New board", "Board name", "Description (optional)",
+      "Enter a board name", "Board created", "Board renamed", "Board deleted", "Rename board",
+      "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found", "Pinterest: {0}",
+      "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest", "This field is required",
+      "Edit board", "Privacy", "Public", "Secret", "Sub-app about"
     };
   }
 
@@ -869,21 +834,11 @@ public class Lang {
       "Remover dos favoritos", "Adicionado aos favoritos", "Já está nos favoritos", "Removido dos favoritos", "Falha ao salvar favorito",
       "Compartilhar", "Abrir no navegador", "Não foi possível abrir o navegador", "Favoritos do YouTube", "Nenhum vídeo favorito ainda",
       "Limpar favoritos", "Limpar todos os favoritos do YouTube?", "Abrir", "Remover", "Configurações do YouTube",
-      "País da busca", "Automático (padrão do site)", "Reproduzir vídeo", "Reproduzir 3GP (Realplayer)", "Reproduzir MP4 (Coreplayer)",
-      "Reproduzir no player interno (MJPEG)", "Baixar vídeo (MP4)", "Baixar vídeo (3GP)", "Configurações de vídeo", "Conversão",
-      "Preparando vídeo...", "Convertendo vídeo...", "Abrindo o player...", "Vídeo pronto. Abrindo o player...", "Vídeo pronto para baixar.",
-      "Link do vídeo", "Abrir vídeo", "Não foi possível preparar este vídeo", "O servidor NokiaTube não conseguiu baixar o vídeo. O YouTube pode estar bloqueando o IP da instância. Tente novamente, escolha outro modo ou ouça o áudio. Se o problema continuar, troque o servidor nas configurações de vídeo.", "Este vídeo não está disponível no YouTube.",
-      "O servidor demorou demais para converter o vídeo. Tente novamente ou ouça o áudio.", "Não foi possível conectar ao servidor NokiaTube. Verifique a conexão e tente novamente.", "O servidor NokiaTube respondeu com um erro.", "Conversão cancelada.", "Aguardando na fila...",
-      "O servidor ainda está tentando baixar o vídeo. Isso pode levar alguns minutos...", "Ouvir áudio", "Tentar no player interno (MJPEG)", "O servidor NokiaTube pediu uma verificação (captcha). Abra o app oficial do NokiaTube, conclua a verificação e tente novamente.", "Tentar novamente",
-      "Carregando vídeo...", "Recebendo vídeo...", "Servidor NokiaTube", "Reprodução de vídeo padrão", "Perguntar sempre",
-      "3GP (Realplayer)", "MP4 (Coreplayer)", "Player interno (MJPEG)", "Perfil de vídeo", "Automático (detectar aparelho)",
-      "Personalizado", "Largura", "Altura", "Quadros por segundo", "Bitrate de vídeo (kbps)",
-      "Bitrate de áudio (kbps)", "Taxa de amostragem (Hz)", "As opções de vídeo são enviadas ao NokiaTube quando um vídeo é aberto.", "Novo board", "Nome do board",
-      "Descrição (opcional)", "Digite um nome para o board", "Board criado", "Board renomeado", "Board excluído",
-      "Renomear board", "Excluir board", "Excluir o board \"{0}\" do Pinterest?", "Meus boards", "Nenhum board encontrado",
-      "Pinterest: {0}", "Salvando no Pinterest...", "Pin salvo no board do Pinterest", "Salvos no Pinterest: {0}/{1}", "Não foi possível salvar no Pinterest",
-      "Este campo é obrigatório", "Editar board", "Privacidade", "Público", "Secreto",
-      "Sobre dos subapps"
+      "País da busca", "Automático (padrão do site)", "Novo board", "Nome do board", "Descrição (opcional)",
+      "Digite um nome para o board", "Board criado", "Board renomeado", "Board excluído", "Renomear board",
+      "Excluir board", "Excluir o board \"{0}\" do Pinterest?", "Meus boards", "Nenhum board encontrado", "Pinterest: {0}",
+      "Salvando no Pinterest...", "Pin salvo no board do Pinterest", "Salvos no Pinterest: {0}/{1}", "Não foi possível salvar no Pinterest", "Este campo é obrigatório",
+      "Editar board", "Privacidade", "Público", "Secreto", "Sobre dos subapps"
     };
   }
 
@@ -1064,21 +1019,11 @@ public class Lang {
       "Favorilerden çıkar", "Favorilere eklendi", "Zaten favorilerde", "Favorilerden çıkarıldı", "Favori kaydedilemedi",
       "Paylaş", "Tarayıcıda aç", "Tarayıcı açılamadı", "YouTube favorileri", "Henüz favori video yok",
       "Favorileri temizle", "Tüm YouTube favorileri temizlensin mi?", "Aç", "Kaldır", "YouTube ayarları",
-      "Arama ülkesi", "Otomatik (site varsayılanı)", "Play video", "Play 3GP (Realplayer)", "Play MP4 (Coreplayer)",
-      "Play with built-in player (MJPEG)", "Download video (MP4)", "Download video (3GP)", "Video settings", "Conversion",
-      "Preparing video...", "Converting video...", "Opening player...", "Video ready. Opening the player...", "Video ready to download.",
-      "Video link", "Open video", "Could not prepare this video", "The NokiaTube server could not download this video. YouTube may be blocking the instance IP. Try again, choose another mode or listen to the audio. If it keeps failing, change the server in the video settings.", "This video is not available on YouTube.",
-      "The server took too long to convert the video. Try again or listen to the audio.", "Could not connect to the NokiaTube server. Check the connection and try again.", "The NokiaTube server returned an error.", "Conversion cancelled.", "Waiting in queue...",
-      "The server is still trying to download the video. This can take a few minutes...", "Listen to audio", "Try built-in player (MJPEG)", "The NokiaTube server asked for a verification (captcha). Open the official NokiaTube app, complete the check, then try again.", "Try again",
-      "Loading video...", "Receiving video...", "NokiaTube server", "Default video playback", "Ask every time",
-      "3GP (Realplayer)", "MP4 (Coreplayer)", "Built-in player (MJPEG)", "Video profile", "Automatic (detect device)",
-      "Custom", "Width", "Height", "Frames per second", "Video bitrate (kbps)",
-      "Audio bitrate (kbps)", "Audio sample rate (Hz)", "The video options are sent to NokiaTube when a video is opened.", "New board", "Board name",
-      "Description (optional)", "Enter a board name", "Board created", "Board renamed", "Board deleted",
-      "Rename board", "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found",
-      "Pinterest: {0}", "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest",
-      "This field is required", "Edit board", "Privacy", "Public", "Secret",
-      "Sub-app about"
+      "Arama ülkesi", "Otomatik (site varsayılanı)", "New board", "Board name", "Description (optional)",
+      "Enter a board name", "Board created", "Board renamed", "Board deleted", "Rename board",
+      "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found", "Pinterest: {0}",
+      "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest", "This field is required",
+      "Edit board", "Privacy", "Public", "Secret", "Sub-app about"
     };
   }
 
@@ -1259,21 +1204,11 @@ public class Lang {
       "Xóa khỏi yêu thích", "Đã thêm vào yêu thích", "Đã có trong yêu thích", "Đã xóa khỏi yêu thích", "Không lưu được yêu thích",
       "Chia sẻ", "Mở trong trình duyệt", "Không mở được trình duyệt", "Video yêu thích YouTube", "Chưa có video yêu thích",
       "Xóa tất cả yêu thích", "Xóa tất cả video yêu thích YouTube?", "Mở", "Xóa", "Cài đặt YouTube",
-      "Quốc gia tìm kiếm", "Tự động (mặc định của trang)", "Play video", "Play 3GP (Realplayer)", "Play MP4 (Coreplayer)",
-      "Play with built-in player (MJPEG)", "Download video (MP4)", "Download video (3GP)", "Video settings", "Conversion",
-      "Preparing video...", "Converting video...", "Opening player...", "Video ready. Opening the player...", "Video ready to download.",
-      "Video link", "Open video", "Could not prepare this video", "The NokiaTube server could not download this video. YouTube may be blocking the instance IP. Try again, choose another mode or listen to the audio. If it keeps failing, change the server in the video settings.", "This video is not available on YouTube.",
-      "The server took too long to convert the video. Try again or listen to the audio.", "Could not connect to the NokiaTube server. Check the connection and try again.", "The NokiaTube server returned an error.", "Conversion cancelled.", "Waiting in queue...",
-      "The server is still trying to download the video. This can take a few minutes...", "Listen to audio", "Try built-in player (MJPEG)", "The NokiaTube server asked for a verification (captcha). Open the official NokiaTube app, complete the check, then try again.", "Try again",
-      "Loading video...", "Receiving video...", "NokiaTube server", "Default video playback", "Ask every time",
-      "3GP (Realplayer)", "MP4 (Coreplayer)", "Built-in player (MJPEG)", "Video profile", "Automatic (detect device)",
-      "Custom", "Width", "Height", "Frames per second", "Video bitrate (kbps)",
-      "Audio bitrate (kbps)", "Audio sample rate (Hz)", "The video options are sent to NokiaTube when a video is opened.", "New board", "Board name",
-      "Description (optional)", "Enter a board name", "Board created", "Board renamed", "Board deleted",
-      "Rename board", "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found",
-      "Pinterest: {0}", "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest",
-      "This field is required", "Edit board", "Privacy", "Public", "Secret",
-      "Sub-app about"
+      "Quốc gia tìm kiếm", "Tự động (mặc định của trang)", "New board", "Board name", "Description (optional)",
+      "Enter a board name", "Board created", "Board renamed", "Board deleted", "Rename board",
+      "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found", "Pinterest: {0}",
+      "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest", "This field is required",
+      "Edit board", "Privacy", "Public", "Secret", "Sub-app about"
     };
   }
 
