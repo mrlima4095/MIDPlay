@@ -57,6 +57,40 @@ public class Configuration {
   public static final String DEFAULT_YOUTUBE_URL = "http://s60tube.io.vn";
 
   /**
+   * NokiaTube transcodes YouTube videos on the server and hands the result to the phone's player.
+   * Only its plain-HTTP API is used here; audio playback keeps using the S60Tube endpoint.
+   */
+  public static final String DEFAULT_NOKIATUBE_URL = "http://nokiatube.io.vn";
+
+  public static final int YOUTUBE_VIDEO_ASK = 0;
+  public static final int YOUTUBE_VIDEO_3GP = 1;
+  public static final int YOUTUBE_VIDEO_MP4 = 2;
+  public static final int YOUTUBE_VIDEO_MJPEG = 3;
+
+  public static final int YOUTUBE_PROFILE_AUTO = 0;
+  public static final int YOUTUBE_PROFILE_CUSTOM = 1;
+
+  public static final int YOUTUBE_VIDEO_WIDTH_MIN = 64;
+  public static final int YOUTUBE_VIDEO_WIDTH_MAX = 640;
+  public static final int YOUTUBE_VIDEO_HEIGHT_MIN = 48;
+  public static final int YOUTUBE_VIDEO_HEIGHT_MAX = 480;
+  public static final int YOUTUBE_VIDEO_FPS_MIN = 5;
+  public static final int YOUTUBE_VIDEO_FPS_MAX = 30;
+  public static final int YOUTUBE_VIDEO_KBPS_MIN = 32;
+  public static final int YOUTUBE_VIDEO_KBPS_MAX = 2000;
+  public static final int YOUTUBE_AUDIO_KBPS_MIN = 8;
+  public static final int YOUTUBE_AUDIO_KBPS_MAX = 128;
+  public static final int YOUTUBE_AUDIO_RATE_MIN = 8000;
+  public static final int YOUTUBE_AUDIO_RATE_MAX = 48000;
+
+  public static final int DEFAULT_YOUTUBE_VIDEO_WIDTH = 240;
+  public static final int DEFAULT_YOUTUBE_VIDEO_HEIGHT = 136;
+  public static final int DEFAULT_YOUTUBE_VIDEO_FPS = 12;
+  public static final int DEFAULT_YOUTUBE_VIDEO_KBPS = 250;
+  public static final int DEFAULT_YOUTUBE_AUDIO_KBPS = 32;
+  public static final int DEFAULT_YOUTUBE_AUDIO_RATE = 22050;
+
+  /**
    * Country used by the S60Tube search API. Empty means the site default; otherwise it is an ISO
    * 3166-1 alpha-2 code such as {@code BR}. The public HTML search ignores this, so MIDPlay reads
    * the JSON search endpoint instead.
