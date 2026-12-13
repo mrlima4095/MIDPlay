@@ -16,6 +16,7 @@ import javax.microedition.media.Manager;
 import javax.microedition.media.Player;
 import javax.microedition.media.control.VolumeControl;
 import midplay.net.Network;
+import midplay.net.NokiaTubeApi;
 import midplay.ui.Commands;
 import midplay.ui.Navigator;
 import midplay.util.Lang;
@@ -108,7 +109,7 @@ public final class YoutubeMjpegScreen extends Canvas implements CommandListener,
       if (connection == null) {
         throw new IOException("connection");
       }
-      connection.setRequestProperty("User-Agent", "MIDPlay/1.0 (MIDP-2.0; CLDC-1.1)");
+      connection.setRequestProperty("User-Agent", NokiaTubeApi.USER_AGENT);
       connection.setRequestMethod(HttpConnection.GET);
       int code = connection.getResponseCode();
       if (code != HttpConnection.HTTP_OK) {
@@ -301,7 +302,7 @@ public final class YoutubeMjpegScreen extends Canvas implements CommandListener,
         if (audioConnection == null) {
           throw new IOException("connection");
         }
-        audioConnection.setRequestProperty("User-Agent", "MIDPlay/1.0 (MIDP-2.0; CLDC-1.1)");
+        audioConnection.setRequestProperty("User-Agent", NokiaTubeApi.USER_AGENT);
         audioConnection.setRequestMethod(HttpConnection.GET);
         int code = audioConnection.getResponseCode();
         if (code != HttpConnection.HTTP_OK) {

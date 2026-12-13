@@ -12,6 +12,12 @@ import midplay.util.Utils;
  * playback keeps using the S60Tube endpoint; this client is only used by the video player.
  */
 public final class NokiaTubeApi {
+  /**
+   * User agent used by the official NokiaTube client. The server treats this client differently
+   * from generic J2ME downloads, so keep it identical to the original application.
+   */
+  public static final String USER_AGENT = "NokiaTube/1.45 (J2ME)";
+
   /** Playback modes understood by {@code /nt/play}. */
   public static final int MODE_3GP = 0;
   public static final int MODE_MP4 = 1;
@@ -159,14 +165,12 @@ public final class NokiaTubeApi {
           .append(encode(profile.mjpegAudio == null ? "amr" : profile.mjpegAudio));
       appendProfile(url, profile, true);
     } else {
-      url.append("&m=");
-      if (mode == MODE_3GP) {
-        url.append("3gp");
-      } else if (mode == MODE_MP4) {
-        url.append("mp4");
-      } else {
-        url.append("dl&fmt=").append(mode == MODE_DOWNLOAD_3GP ? "3gp" : "mp4");
-      }
+      // The streaming variants (m=3gp/m=mp4) ask the server to fetch the source a second time
+      // before handing it to the external player. That second fetch is the step most affected by
+      // YouTube blocking the server IP. The download variant returns the same compatible file
+      // (3gp4/isom with MPEG-4 + AAC) from an already finished job, so use it for playback too.
+      url.append("&m=dl&fmt=")
+          .append(mode == MODE_3GP || mode == MODE_DOWNLOAD_3GP ? "3gp" : "mp4");
       appendProfile(url, profile, false);
     }
     return url.toString();

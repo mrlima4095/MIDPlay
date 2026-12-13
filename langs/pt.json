@@ -1035,6 +1035,8 @@
     "video_queue": "Aguardando na fila...",
     "video_slow": "O servidor ainda está tentando baixar o vídeo. Isso pode levar alguns minutos...",
     "video_audio_fallback": "Ouvir áudio",
+    "video_try_mjpeg": "Tentar no player interno (MJPEG)",
+    "video_error_captcha": "O servidor NokiaTube pediu uma verificação (captcha). Abra o app oficial do NokiaTube, conclua a verificação e tente novamente.",
     "retry": "Tentar novamente",
     "video_loading": "Carregando vídeo...",
     "video_buffering": "Recebendo vídeo...",

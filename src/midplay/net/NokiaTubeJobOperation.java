@@ -22,6 +22,13 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
   /** Closes one request that stops responding so a dead connection cannot block the job forever. */
   private static final long HTTP_TIMEOUT_MS = 30L * 1000L;
 
+  /**
+   * The download host can report a finished job a few seconds before the file itself is available.
+   * Wait for the media URL before handing it to the external player.
+   */
+  private static final long MEDIA_READY_WAIT_MS = 60L * 1000L;
+  private static final long MEDIA_READY_INTERVAL_MS = 2000L;
+
   public interface Listener {
     /**
      * Called for every poll and when the job takes too long. {@code state} is the raw NokiaTube
@@ -87,8 +94,15 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
         NokiaTubeApi.Job job = NokiaTubeApi.parseJob(reply);
         if (job.isDone()) {
           finished = true;
-          listener.onDone(
-              NokiaTubeApi.absoluteUrl(job.url), NokiaTubeApi.absoluteUrl(job.audioUrl));
+          String url = NokiaTubeApi.absoluteUrl(job.url);
+          String audioUrl = NokiaTubeApi.absoluteUrl(job.audioUrl);
+          if (mode != NokiaTubeApi.MODE_MJPEG && url.length() > 0) {
+            waitForMedia(url);
+          }
+          if (isStopped()) {
+            return;
+          }
+          listener.onDone(url, audioUrl);
           return;
         }
         if (job.isError()) {
@@ -169,6 +183,9 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
   private static String friendlyException(Exception e) {
     if (e instanceof IOException) {
       String message = e.getMessage();
+      if ("HTTP 403".equals(message)) {
+        return Lang.tr("youtube.video_error_captcha");
+      }
       if (message != null && message.startsWith("HTTP ")) {
         return Lang.tr("youtube.video_error_http") + " (" + message + ")";
       }
@@ -204,6 +221,47 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
     return NokiaTubeApi.customProfile();
   }
 
+  private void waitForMedia(String url) {
+    long deadline = System.currentTimeMillis() + MEDIA_READY_WAIT_MS;
+    while (!isStopped() && System.currentTimeMillis() < deadline) {
+      if (mediaReady(url)) {
+        return;
+      }
+      sleep(MEDIA_READY_INTERVAL_MS);
+    }
+  }
+
+  /**
+   * Returns false only when the server explicitly says the file is still missing (404 or a
+   * temporary server error). Devices whose HTTP stack does not support HEAD are not delayed.
+   */
+  private boolean mediaReady(String url) {
+    HttpConnection connection = null;
+    TimerTask watchdog = null;
+    try {
+      connection = Network.openConnection(url);
+      if (connection == null) {
+        return true;
+      }
+      connection.setRequestProperty("User-Agent", NokiaTubeApi.USER_AGENT);
+      connection.setRequestMethod(HttpConnection.HEAD);
+      watchdog = Network.armPlaybackWatchdog(connection, HTTP_TIMEOUT_MS);
+      int code = connection.getResponseCode();
+      if (code == HttpConnection.HTTP_OK || code == 206) {
+        return true;
+      }
+      return code != 404 && code != 500 && code != 502 && code != 503;
+    } catch (Exception e) {
+      // Some MIDP stacks reject HEAD; do not make the user wait because of that.
+      return true;
+    } finally {
+      if (watchdog != null) {
+        watchdog.cancel();
+      }
+      Utils.closeQuietly(connection);
+    }
+  }
+
   /** Cancels the job on the server even when the local operation was already stopped. */
   private void stopJob(String jobId) {
     HttpConnection connection = null;
@@ -213,7 +271,7 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
       if (connection == null) {
         return;
       }
-      connection.setRequestProperty("User-Agent", "MIDPlay/1.0 (MIDP-2.0; CLDC-1.1)");
+      connection.setRequestProperty("User-Agent", NokiaTubeApi.USER_AGENT);
       connection.setRequestMethod(HttpConnection.GET);
       watchdog = Network.armPlaybackWatchdog(connection, HTTP_TIMEOUT_MS);
       connection.getResponseCode();
@@ -243,7 +301,7 @@ public final class NokiaTubeJobOperation extends NetworkOperation {
         if (connection == null) {
           throw new IOException("connection");
         }
-        connection.setRequestProperty("User-Agent", "MIDPlay/1.0 (MIDP-2.0; CLDC-1.1)");
+        connection.setRequestProperty("User-Agent", NokiaTubeApi.USER_AGENT);
         connection.setRequestMethod(HttpConnection.GET);
         watchdog = Network.armPlaybackWatchdog(connection, HTTP_TIMEOUT_MS);
         int code = connection.getResponseCode();
