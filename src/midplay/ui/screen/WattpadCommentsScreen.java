@@ -246,7 +246,7 @@ public final class WattpadCommentsScreen extends BaseList {
       if (c == Commands.back()) {
         navigator.back();
       } else if (c == Commands.playerNowPlaying()) {
-        PlayerNavHelper.showNowPlaying(navigator);
+        PlayerNavHelper.showNowPlaying(navigator, form, null);
       } else if (c == repliesCommand) {
         navigator.forward(
             new WattpadCommentsScreen(

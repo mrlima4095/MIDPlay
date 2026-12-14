@@ -83,7 +83,7 @@ public final class WattpadSettingsScreen extends BaseForm {
     if (c == Commands.formSave()) {
       save();
     } else if (c == Commands.playerNowPlaying()) {
-      PlayerNavHelper.showNowPlaying(navigator);
+      PlayerNavHelper.showNowPlaying(navigator, this, null);
     }
   }
 

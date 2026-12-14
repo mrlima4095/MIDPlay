@@ -97,6 +97,11 @@ public final class PlayerNavHelper {
   public static void showNowPlaying(
       Navigator navigator, Displayable returnScreen, Runnable onReturn) {
     clearSubappReturn();
+    Displayable previous = navigator.getPrevious();
+    if (previous instanceof PlayerScreen) {
+      navigator.back();
+      return;
+    }
     PlayerScreen playerScreen = MIDPlay.getPlayerScreen();
     if (playerScreen == null) {
       navigator.showAlert(Lang.tr(Configuration.PLAYER_STATUS_STOPPED), AlertType.INFO);

@@ -47,7 +47,7 @@ public final class WattpadLibrarySelectScreen extends BulkSelectList {
       return;
     }
     if (c == Commands.playerNowPlaying()) {
-      PlayerNavHelper.showNowPlaying(navigator);
+      PlayerNavHelper.showNowPlaying(navigator, this, null);
     } else if (c == removeCommand) {
       removeSelected();
     } else if (c == archiveCommand) {

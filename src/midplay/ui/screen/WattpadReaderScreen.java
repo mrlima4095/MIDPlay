@@ -106,7 +106,7 @@ public final class WattpadReaderScreen extends BaseForm {
 
   protected void handleCommand(Command c, Displayable d) {
     if (c == Commands.playerNowPlaying()) {
-      PlayerNavHelper.showNowPlaying(navigator);
+      PlayerNavHelper.showNowPlaying(navigator, this, null);
     } else if (c == prevPage) {
       showPage(page - 1);
     } else if (c == nextPage) {
