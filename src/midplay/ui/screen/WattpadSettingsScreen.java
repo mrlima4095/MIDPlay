@@ -20,7 +20,9 @@ public final class WattpadSettingsScreen extends BaseForm {
   private final SettingsManager settings = SettingsManager.getInstance();
   private final TextField pageField;
   private final TextField pathField;
+  private final TextField ttsField;
   private final String savedPath;
+  private final String savedTts;
   private final ChoiceGroup languageGroup;
   private final int[] languageIds;
   private final ChoiceGroup toggles;
@@ -34,6 +36,7 @@ public final class WattpadSettingsScreen extends BaseForm {
     super(Lang.tr("wattpad.settings_title"), navigator);
     savedPage = settings.getWattpadPageChars();
     savedPath = settings.getWattpadPath();
+    savedTts = settings.getText2VoiceUrl();
     savedLanguage = settings.getWattpadLanguage();
     savedMature = settings.getCurrentWattpadMature();
 
@@ -48,6 +51,10 @@ public final class WattpadSettingsScreen extends BaseForm {
     pathField =
         new TextField(Lang.tr("settings.wattpad_path"), savedPath, 256, TextField.URL);
     append(pathField);
+
+    ttsField =
+        new TextField(Lang.tr("wattpad.settings_text2voice"), savedTts, 256, TextField.URL);
+    append(ttsField);
 
     languageIds = WattpadApi.getLanguageIds();
     String[] languages = new String[languageIds.length + 1];
@@ -98,6 +105,7 @@ public final class WattpadSettingsScreen extends BaseForm {
   private boolean isDirty() {
     return savedPage != parsePage(pageField.getString())
         || !savedPath.equals(pathField.getString().trim())
+        || !savedTts.equals(ttsField.getString().trim())
         || savedLanguage != selectedLanguage()
         || savedMature != selectedMature();
   }
@@ -113,6 +121,10 @@ public final class WattpadSettingsScreen extends BaseForm {
       String path = pathField.getString().trim();
       if (!path.equals(savedPath)) {
         settings.saveWattpadPath(path);
+      }
+      String tts = ttsField.getString().trim();
+      if (!tts.equals(savedTts)) {
+        settings.saveText2VoiceUrl(tts);
       }
       if (language != savedLanguage) {
         settings.saveWattpadLanguage(language);

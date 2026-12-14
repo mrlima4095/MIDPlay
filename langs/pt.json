@@ -877,7 +877,13 @@
     "view_replies": "Ver respostas",
     "reload": "Recarregar",
     "more_comments": "Mais comentários",
-    "parse_error": "Não foi possível ler a resposta do Wattpad"
+    "parse_error": "Não foi possível ler a resposta do Wattpad",
+    "listen": "Ouvir capítulo",
+    "listen_loading": "Gerando áudio...",
+    "listen_error": "Não foi possível gerar o áudio",
+    "listen_empty": "Não há texto carregado para ouvir",
+    "listen_download": "Baixar áudio do capítulo",
+    "settings_text2voice": "Servidor de áudio (text2voice)"
   },
   "speedtest": {
     "title": "Teste de velocidade",

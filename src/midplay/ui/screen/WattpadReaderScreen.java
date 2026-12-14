@@ -16,6 +16,7 @@ import midplay.store.WattpadDownloadManager;
 import midplay.store.WattpadProgressManager;
 import midplay.ui.BaseForm;
 import midplay.ui.Commands;
+import midplay.ui.DownloadActions;
 import midplay.ui.Navigator;
 import midplay.ui.PlayerNavHelper;
 import midplay.ui.Sharing;
@@ -46,6 +47,8 @@ public final class WattpadReaderScreen extends BaseForm {
   private final Command commentsCommand;
   private final Command shareChapterCommand;
   private final Command saveChapterCommand;
+  private final Command listenCommand;
+  private final Command downloadAudioCommand;
   private final StringItem content = new StringItem(null, "");
 
   private String fullText = "";
@@ -86,11 +89,15 @@ public final class WattpadReaderScreen extends BaseForm {
     commentsCommand = new Command(Lang.tr("wattpad.comments"), Command.SCREEN, 5);
     shareChapterCommand = new Command(Lang.tr("wattpad.share_chapter"), Command.SCREEN, 6);
     saveChapterCommand = new Command(Lang.tr("wattpad.save_chapter_page"), Command.SCREEN, 7);
+    listenCommand = new Command(Lang.tr("wattpad.listen"), Command.SCREEN, 8);
+    downloadAudioCommand = new Command(Lang.tr("wattpad.listen_download"), Command.SCREEN, 9);
     append(content);
     addCommand(gotoChapter);
     addCommand(commentsCommand);
     addCommand(shareChapterCommand);
     addCommand(saveChapterCommand);
+    addCommand(listenCommand);
+    addCommand(downloadAudioCommand);
     updateChapterNextCommand();
     addCommand(Commands.playerNowPlaying());
     content.setText(Lang.tr("wattpad.loading_chapter"));
@@ -124,6 +131,10 @@ public final class WattpadReaderScreen extends BaseForm {
       shareChapter();
     } else if (c == saveChapterCommand) {
       saveCurrentPage();
+    } else if (c == listenCommand) {
+      listenChapter(false);
+    } else if (c == downloadAudioCommand) {
+      listenChapter(true);
     }
   }
 
@@ -172,6 +183,82 @@ public final class WattpadReaderScreen extends BaseForm {
   /** Shares the chapter link straight through MPGram, without an intermediate menu. */
   private void shareChapter() {
     Sharing.toMPGram(this, chapterTitle + "\nhttps://www.wattpad.com/" + partId);
+  }
+
+  /**
+   * Sends the currently loaded chapter to the text2voice service and either plays the returned MP3
+   * in the MIDPlay player or downloads it to the music downloads folder.
+   */
+  private void listenChapter(final boolean download) {
+    final String text = fullText;
+    if (text == null || text.trim().length() == 0) {
+      navigator.showAlert(Lang.tr("wattpad.listen_empty"), AlertType.INFO);
+      return;
+    }
+    navigator.showLoadingAlert(Lang.tr("wattpad.listen_loading"));
+    MIDPlay.startOperation(
+        new midplay.net.Text2VoiceOperation(
+            chapterTitle + ".\n\n" + text,
+            ttsLang(),
+            new midplay.net.Text2VoiceOperation.Listener() {
+              public void onSuccess(final String audioUrl) {
+                navigator.callSerially(
+                    new Runnable() {
+                      public void run() {
+                        navigator.dismissAlert();
+                        if (download) {
+                          DownloadActions.downloadTrack(
+                              navigator,
+                              makeAudioTrack(audioUrl));
+                        } else {
+                          PlayerNavHelper.playSingleTrack(
+                              chapterTitle,
+                              makeAudioTrack(audioUrl),
+                              navigator);
+                        }
+                      }
+                    });
+              }
+
+              public void onError(final Exception e) {
+                navigator.callSerially(
+                    new Runnable() {
+                      public void run() {
+                        navigator.dismissAlert();
+                        String msg = e == null ? "" : String.valueOf(e);
+                        navigator.showAlert(
+                            Lang.tr("wattpad.listen_error") + "\n" + msg, AlertType.ERROR);
+                      }
+                    });
+              }
+            }));
+  }
+
+  private midplay.model.Track makeAudioTrack(String audioUrl) {
+    return new midplay.model.Track(
+        "tts:" + partId,
+        chapterTitle + " (TTS)",
+        audioUrl,
+        0,
+        storyTitle,
+        null);
+  }
+
+  private static String ttsLang() {
+    String lang = SettingsManager.getInstance().getCurrentLanguage();
+    if (lang == null || lang.length() == 0) {
+      return "pt";
+    }
+    // gTTS expects short codes like pt, en, es.
+    int dash = lang.indexOf('-');
+    if (dash > 0) {
+      lang = lang.substring(0, dash);
+    }
+    dash = lang.indexOf('_');
+    if (dash > 0) {
+      lang = lang.substring(0, dash);
+    }
+    return lang.toLowerCase();
   }
 
   /** Saves only the page currently on screen, not the whole chapter. */

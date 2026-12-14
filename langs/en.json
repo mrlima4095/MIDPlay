@@ -877,7 +877,13 @@
     "view_replies": "View replies",
     "reload": "Reload",
     "more_comments": "More comments",
-    "parse_error": "Could not read Wattpad's response"
+    "parse_error": "Could not read Wattpad's response",
+    "listen": "Listen to chapter",
+    "listen_loading": "Generating audio...",
+    "listen_error": "Could not generate audio",
+    "listen_empty": "No loaded text to listen to",
+    "listen_download": "Download chapter audio",
+    "settings_text2voice": "Audio server (text2voice)"
   },
   "speedtest": {
     "title": "Network speed test",

@@ -35,6 +35,7 @@ public class SettingsManager {
   private static int[] currentEqLevels;
   private static String currentHttpProxy;
   private static String currentWattpadPath;
+  private static String currentText2VoiceUrl;
   private static int currentWattpadPageChars;
   private static int currentWattpadMature;
   private static int currentWattpadLanguage;
@@ -159,6 +160,8 @@ public class SettingsManager {
     currentHttpProxy = settings.getString("httpProxy", Configuration.DEFAULT_HTTP_PROXY);
     currentWattpadPath =
         settings.getString("wattpadPath", Configuration.DEFAULT_WATTPAD_PATH);
+    currentText2VoiceUrl =
+        settings.getString("text2voiceUrl", Configuration.DEFAULT_TEXT2VOICE_URL);
     currentWattpadPageChars =
         settings.getInt("wattpadPageChars", Configuration.DEFAULT_WATTPAD_PAGE_CHARS);
     currentWattpadMature = settings.getInt("wattpadMature", Configuration.WATTPAD_MATURE_OFF);
@@ -237,6 +240,7 @@ public class SettingsManager {
     settings.put("eqLevels", "");
     settings.put("httpProxy", Configuration.DEFAULT_HTTP_PROXY);
     settings.put("wattpadPath", Configuration.DEFAULT_WATTPAD_PATH);
+    settings.put("text2voiceUrl", Configuration.DEFAULT_TEXT2VOICE_URL);
     settings.put("wattpadPageChars", Configuration.DEFAULT_WATTPAD_PAGE_CHARS);
     settings.put("wattpadMature", Configuration.WATTPAD_MATURE_OFF);
     settings.put("wattpadLanguage", 0);
@@ -467,6 +471,23 @@ public class SettingsManager {
     }
     saveSetting("wattpadPath", value);
     currentWattpadPath = value;
+  }
+
+  /** Base URL of the text2voice service used by Wattpad "Listen" (http://audio.opentty.fun). */
+  public String getText2VoiceUrl() {
+    if (currentText2VoiceUrl == null || currentText2VoiceUrl.length() == 0) {
+      currentText2VoiceUrl = Configuration.DEFAULT_TEXT2VOICE_URL;
+    }
+    return currentText2VoiceUrl;
+  }
+
+  public void saveText2VoiceUrl(String url) throws RecordStoreException {
+    String value = url == null ? "" : url.trim();
+    if (value.length() == 0) {
+      value = Configuration.DEFAULT_TEXT2VOICE_URL;
+    }
+    saveSetting("text2voiceUrl", value);
+    currentText2VoiceUrl = value;
   }
 
   /** Maximum number of characters shown per Wattpad chapter page. */

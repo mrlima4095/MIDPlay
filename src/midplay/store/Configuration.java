@@ -26,6 +26,7 @@ public class Configuration {
 
   public static final String DEFAULT_DOWNLOAD_PATH = "file:///SDCard/MIDPlay/Downloads/";
   public static final String DEFAULT_WATTPAD_PATH = "file:///SDCard/MIDPlay/Wattpad/";
+  public static final String DEFAULT_TEXT2VOICE_URL = "http://audio.opentty.fun";
   public static final String DEFAULT_PINTEREST_PATH = "file:///SDCard/MIDPlay/Pinterest/";
   public static final String DEFAULT_REDDIT_PATH = "file:///SDCard/MIDPlay/Reddit/";
 
