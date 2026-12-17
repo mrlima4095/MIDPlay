@@ -1049,5 +1049,8 @@
   "pinterest.no_comments": "No comments.",
   "pinterest.comment": "Comment",
   "pinterest.open_author": "Open author",
-  "pinterest.likes": "Likes"
+  "pinterest.likes": "Likes",
+  "pinterest.reload": "Reload",
+  "pinterest.more": "More",
+  "pinterest.no_author": "Author unavailable."
 }

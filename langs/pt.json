@@ -1049,5 +1049,8 @@
   "pinterest.no_comments": "Sem comentários.",
   "pinterest.comment": "Comentário",
   "pinterest.open_author": "Abrir autor",
-  "pinterest.likes": "Curtidas"
+  "pinterest.likes": "Curtidas",
+  "pinterest.reload": "Recarregar",
+  "pinterest.more": "Mais",
+  "pinterest.no_author": "Autor indisponível."
 }
