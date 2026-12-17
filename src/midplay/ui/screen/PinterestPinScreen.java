@@ -28,7 +28,6 @@ public final class PinterestPinScreen extends BaseForm {
   private final StringItem content = new StringItem(null, "");
   private final Command imageCommand;
   private final Command relatedCommand;
-  private final Command commentsCommand;
   private final Command authorCommand;
   private final Command boardCommand;
   private final Command saveCommand;
@@ -50,7 +49,6 @@ public final class PinterestPinScreen extends BaseForm {
     append(content);
     imageCommand = new Command(Lang.tr("pinterest.view_image"), Command.SCREEN, 1);
     relatedCommand = new Command(Lang.tr("pinterest.related"), Command.SCREEN, 2);
-    commentsCommand = new Command(Lang.tr("pinterest.comments"), Command.SCREEN, 3);
     authorCommand = new Command(Lang.tr("pinterest.author"), Command.SCREEN, 4);
     boardCommand = new Command(Lang.tr("pinterest.board"), Command.SCREEN, 4);
     saveCommand = new Command(Lang.tr("pinterest.save"), Command.SCREEN, 4);
@@ -76,9 +74,6 @@ public final class PinterestPinScreen extends BaseForm {
         || this.pin[PinterestApi.PIN_DESCRIPTION].length() > 0) {
       addCommand(relatedCommand);
     }
-    if (this.pin[PinterestApi.PIN_ID].length() > 0) {
-      addCommand(commentsCommand);
-    }
     if (imageUrl().length() > 0) {
       addCommand(downloadCommand);
     }
@@ -93,8 +88,6 @@ public final class PinterestPinScreen extends BaseForm {
       navigator.forward(new PinterestImageViewer(navigator, Lang.tr("pinterest.pin"), imageUrl()));
     } else if (c == relatedCommand) {
       loadRelated();
-    } else if (c == commentsCommand) {
-      navigator.forward(new PinterestCommentsScreen(navigator, pin));
     } else if (c == authorCommand) {
       navigator.forward(new PinterestUserScreen(navigator, pin[PinterestApi.PIN_USER]));
     } else if (c == boardCommand) {

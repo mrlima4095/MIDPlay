@@ -1042,15 +1042,5 @@
   "pinterest.board_privacy": "Privacy",
   "pinterest.board_public": "Public",
   "pinterest.board_secret": "Secret",
-  "menu.subapps_about": "Sub-app about",
-  "pinterest.comments": "Comments",
-  "pinterest.loading_comments": "Loading comments...",
-  "pinterest.error_comments": "Could not load comments",
-  "pinterest.no_comments": "No comments.",
-  "pinterest.comment": "Comment",
-  "pinterest.open_author": "Open author",
-  "pinterest.likes": "Likes",
-  "pinterest.reload": "Reload",
-  "pinterest.more": "More",
-  "pinterest.no_author": "Author unavailable."
+  "menu.subapps_about": "Sub-app about"
 }

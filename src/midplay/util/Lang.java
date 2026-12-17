@@ -99,8 +99,7 @@ public class Lang {
     "youtube.share", "youtube.open_browser", "youtube.browser_error", "youtube.favorites", "youtube.favorites_empty", "youtube.clear_all", "youtube.clear_confirm", "youtube.open", "youtube.remove", "youtube.settings_title",
     "youtube.region", "youtube.region_auto", "pinterest.new_board", "pinterest.board_name", "pinterest.board_description", "pinterest.board_name_required", "pinterest.board_created", "pinterest.board_renamed", "pinterest.board_deleted", "pinterest.rename_board",
     "pinterest.delete_board", "pinterest.delete_board_confirm", "pinterest.my_boards", "pinterest.my_boards_empty", "pinterest.online_board", "pinterest.saving_online", "pinterest.saved_pin_online", "pinterest.saved_many_online", "pinterest.online_save_error", "common.required",
-    "pinterest.edit_board", "pinterest.board_privacy", "pinterest.board_public", "pinterest.board_secret", "menu.subapps_about", "pinterest.comments", "pinterest.loading_comments", "pinterest.error_comments", "pinterest.no_comments", "pinterest.comment",
-    "pinterest.open_author", "pinterest.likes", "pinterest.reload", "pinterest.no_author"
+    "pinterest.edit_board", "pinterest.board_privacy", "pinterest.board_public", "pinterest.board_secret", "menu.subapps_about"
   };
 
   private static class EN {
@@ -185,7 +184,7 @@ public class Lang {
       "Wrong password", "Create vault password", "Change vault password", "Current password", "New password",
       "Confirm password", "Password cannot be empty", "Passwords do not match", "Vault password changed", "Pinterest",
       "Search Pinterest", "Users", "Username", "Enter a username", "Loading Pinterest...",
-      "Nothing found", "Could not load Pinterest", "Pins: {0}", "Boards: {0}", "More",
+      "Nothing found", "Could not load Pinterest", "Pins: {0}", "Boards: {0}", "More results",
       "End of results", "Pin", "pins", "Pins", "Boards",
       "Board", "Board pins", "Board owner", "Pins", "Followers",
       "Profile", "Pins by {0}", "Boards by {0}", "User not found", "Author",
@@ -285,9 +284,7 @@ public class Lang {
       "Enter a board name", "Board created", "Board renamed", "Board deleted", "Rename board",
       "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found", "Pinterest: {0}",
       "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest", "This field is required",
-      "Edit board", "Privacy", "Public", "Secret", "Sub-app about",
-      "Comments", "Loading comments...", "Could not load comments", "No comments.", "Comment",
-      "Open author", "Likes", "Reload", "Author unavailable."
+      "Edit board", "Privacy", "Public", "Secret", "Sub-app about"
     };
   }
 
@@ -473,9 +470,7 @@ public class Lang {
       "Enter a board name", "Board created", "Board renamed", "Board deleted", "Rename board",
       "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found", "Pinterest: {0}",
       "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest", "This field is required",
-      "Edit board", "Privacy", "Public", "Secret", "Sub-app about",
-      "Comments", "Loading comments...", "Could not load comments", "No comments.", "Comment",
-      "Open author", "Likes", "Reload", "Author unavailable."
+      "Edit board", "Privacy", "Public", "Secret", "Sub-app about"
     };
   }
 
@@ -661,9 +656,7 @@ public class Lang {
       "Enter a board name", "Board created", "Board renamed", "Board deleted", "Rename board",
       "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found", "Pinterest: {0}",
       "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest", "This field is required",
-      "Edit board", "Privacy", "Public", "Secret", "Sub-app about",
-      "Comments", "Loading comments...", "Could not load comments", "No comments.", "Comment",
-      "Open author", "Likes", "Reload", "Author unavailable."
+      "Edit board", "Privacy", "Public", "Secret", "Sub-app about"
     };
   }
 
@@ -749,7 +742,7 @@ public class Lang {
       "Senha incorreta", "Criar senha do cofre", "Alterar senha do cofre", "Senha atual", "Nova senha",
       "Confirmar senha", "A senha não pode ficar vazia", "As senhas não coincidem", "Senha do cofre alterada", "Pinterest",
       "Pesquisar no Pinterest", "Usuários", "Nome de usuário", "Digite um nome de usuário", "Carregando Pinterest...",
-      "Nada encontrado", "Não foi possível carregar o Pinterest", "Pins: {0}", "Pastas: {0}", "Mais",
+      "Nada encontrado", "Não foi possível carregar o Pinterest", "Pins: {0}", "Pastas: {0}", "Mais resultados",
       "Fim dos resultados", "Pin", "pins", "Pins", "Pastas",
       "Pasta", "Pins da pasta", "Dono da pasta", "Pins", "Seguidores",
       "Perfil", "Pins de {0}", "Pastas de {0}", "Usuário não encontrado", "Autor",
@@ -849,9 +842,7 @@ public class Lang {
       "Digite um nome para o board", "Board criado", "Board renomeado", "Board excluído", "Renomear board",
       "Excluir board", "Excluir o board \"{0}\" do Pinterest?", "Meus boards", "Nenhum board encontrado", "Pinterest: {0}",
       "Salvando no Pinterest...", "Pin salvo no board do Pinterest", "Salvos no Pinterest: {0}/{1}", "Não foi possível salvar no Pinterest", "Este campo é obrigatório",
-      "Editar board", "Privacidade", "Público", "Secreto", "Sobre dos subapps",
-      "Comentários", "Carregando comentários...", "Não foi possível carregar os comentários", "Sem comentários.", "Comentário",
-      "Abrir autor", "Curtidas", "Recarregar", "Autor indisponível."
+      "Editar board", "Privacidade", "Público", "Secreto", "Sobre dos subapps"
     };
   }
 
@@ -1037,9 +1028,7 @@ public class Lang {
       "Enter a board name", "Board created", "Board renamed", "Board deleted", "Rename board",
       "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found", "Pinterest: {0}",
       "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest", "This field is required",
-      "Edit board", "Privacy", "Public", "Secret", "Sub-app about",
-      "Comments", "Loading comments...", "Could not load comments", "No comments.", "Comment",
-      "Open author", "Likes", "Reload", "Author unavailable."
+      "Edit board", "Privacy", "Public", "Secret", "Sub-app about"
     };
   }
 
@@ -1225,9 +1214,7 @@ public class Lang {
       "Enter a board name", "Board created", "Board renamed", "Board deleted", "Rename board",
       "Delete board", "Delete the Pinterest board \"{0}\"?", "My boards", "No boards found", "Pinterest: {0}",
       "Saving to Pinterest...", "Pin saved to Pinterest board", "Saved to Pinterest: {0}/{1}", "Could not save to Pinterest", "This field is required",
-      "Edit board", "Privacy", "Public", "Secret", "Sub-app about",
-      "Comments", "Loading comments...", "Could not load comments", "No comments.", "Comment",
-      "Open author", "Likes", "Reload", "Author unavailable."
+      "Edit board", "Privacy", "Public", "Secret", "Sub-app about"
     };
   }
 

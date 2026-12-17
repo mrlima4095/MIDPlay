@@ -52,15 +52,6 @@ public final class PinterestApi {
   public static final int USER_BOARD_COUNT = 6;
   public static final int USER_SIZE = 7;
 
-  /** Compact comment row indexes. */
-  public static final int COMMENT_ID = 0;
-  public static final int COMMENT_TEXT = 1;
-  public static final int COMMENT_USER = 2;
-  public static final int COMMENT_NAME = 3;
-  public static final int COMMENT_DATE = 4;
-  public static final int COMMENT_LIKES = 5;
-  public static final int COMMENT_SIZE = 6;
-
   private PinterestApi() {}
 
   /** How many thumbnails to prefetch for the current list (Settings &gt; Pinterest). */
@@ -116,16 +107,6 @@ public final class PinterestApi {
   public static String pinUrl(String id) {
     StringBuffer url = new StringBuffer(apiQuery("op=pin&id=" + Utils.urlEncode(id)));
     appendToken(url);
-    return url.toString();
-  }
-
-  /** Comments of a pin. Requires the opentty.fun proxy to support op=comments. */
-  public static String commentsUrl(String id, String bookmark) {
-    StringBuffer url =
-        new StringBuffer(
-            apiQuery("op=comments&n=" + pageSize() + "&id=" + Utils.urlEncode(id)));
-    appendToken(url);
-    appendBookmark(url, bookmark);
     return url.toString();
   }
 
@@ -595,70 +576,6 @@ public final class PinterestApi {
       label.append(" (").append(count).append(' ').append(Lang.tr("pinterest.pins_short")).append(')');
     }
     return label.toString();
-  }
-
-  public static String commentLabel(String[] c) {
-    String who = c[COMMENT_NAME];
-    if (who == null || who.length() == 0) {
-      who = c[COMMENT_USER];
-    }
-    String text = c[COMMENT_TEXT] == null ? "" : c[COMMENT_TEXT];
-    if (who == null || who.length() == 0) {
-      return text;
-    }
-    return who + ": " + text;
-  }
-
-  public static String commentDetails(String[] c) {
-    StringBuffer sb = new StringBuffer();
-    String who = c[COMMENT_NAME];
-    if (who == null || who.length() == 0) {
-      who = c[COMMENT_USER];
-    }
-    if (who != null && who.length() > 0) {
-      sb.append(who);
-      if (c[COMMENT_USER] != null && c[COMMENT_USER].length() > 0
-          && !c[COMMENT_USER].equals(who)) {
-        sb.append(" (@").append(c[COMMENT_USER]).append(')');
-      }
-      sb.append('\n');
-    }
-    if (c[COMMENT_DATE] != null && c[COMMENT_DATE].length() > 0) {
-      sb.append(c[COMMENT_DATE]).append('\n');
-    }
-    if (c[COMMENT_LIKES] != null && c[COMMENT_LIKES].length() > 0
-        && !"0".equals(c[COMMENT_LIKES])) {
-      sb.append(Lang.tr("pinterest.likes")).append(": ").append(c[COMMENT_LIKES]).append('\n');
-    }
-    if (sb.length() > 0) {
-      sb.append('\n');
-    }
-    sb.append(c[COMMENT_TEXT] == null ? "" : c[COMMENT_TEXT]);
-    return sb.toString();
-  }
-
-  public static Vector parseComments(String text) {
-    JSONObject root = JSON.getObject(text);
-    Vector out = new Vector();
-    JSONArray arr = root == null ? null : root.getArray("it");
-    if (arr == null) {
-      return out;
-    }
-    for (int i = 0; i < arr.size(); i++) {
-      JSONObject o = arr.getObject(i);
-      if (o == null) {
-        continue;
-      }
-      String[] row = new String[COMMENT_SIZE];
-      row[COMMENT_ID] = o.getString("id", "");
-      row[COMMENT_TEXT] = o.getString("tx", "");
-      row[COMMENT_USER] = o.getString("us", "");
-      row[COMMENT_NAME] = o.getString("un", "");
-      row[COMMENT_DATE] = o.getString("dt", "");
-      row[COMMENT_LIKES] = String.valueOf(o.getInt("lk", 0));
-      out.addElement(row);
-    }
-    return out;
   }
 
   public static String pinDetails(String[] pin) {
