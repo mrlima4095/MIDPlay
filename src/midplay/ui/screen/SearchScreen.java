@@ -9,6 +9,7 @@ import javax.microedition.lcdui.TextField;
 import javax.microedition.rms.RecordStoreException;
 import midplay.MIDPlay;
 import midplay.net.JsonOperation;
+import midplay.net.YoutubeApi;
 import midplay.store.Configuration;
 import midplay.store.MusicSearchHistoryManager;
 import midplay.store.SettingsManager;
@@ -17,6 +18,7 @@ import midplay.ui.Commands;
 import midplay.ui.Navigator;
 import midplay.ui.PlaylistsListForwarder;
 import midplay.ui.TracksListForwarder;
+import midplay.ui.YoutubeLinks;
 import midplay.util.Lang;
 
 public final class SearchScreen extends BaseForm {
@@ -28,6 +30,7 @@ public final class SearchScreen extends BaseForm {
   private final ChoiceGroup history;
   private final Command useHistory;
   private final Command clearHistory;
+  private final Command favoritesCommand;
   private String searchType;
   private final SettingsManager settingsManager;
 
@@ -45,9 +48,11 @@ public final class SearchScreen extends BaseForm {
     append(history);
     useHistory = new Command(Lang.tr("open_uri.use"), Command.SCREEN, 1);
     clearHistory = new Command(Lang.tr("open_uri.clear"), Command.SCREEN, 2);
+    favoritesCommand = new Command(Lang.tr("youtube.favorites"), Command.SCREEN, 3);
     addCommand(Commands.ok());
     addCommand(useHistory);
     addCommand(clearHistory);
+    addCommand(favoritesCommand);
   }
 
   private void addComponents() {
@@ -55,7 +60,8 @@ public final class SearchScreen extends BaseForm {
     String[] searchTypeLabels = {
       Lang.tr(Configuration.SEARCH_PLAYLIST),
       Lang.tr(Configuration.SEARCH_ALBUM),
-      Lang.tr(Configuration.SEARCH_TRACK)
+      Lang.tr(Configuration.SEARCH_TRACK),
+      Lang.tr(Configuration.SEARCH_YOUTUBE)
     };
     for (int i = 0; i < searchTypeLabels.length; i++) {
       this.searchTypeGroup.append(searchTypeLabels[i], null);
@@ -70,6 +76,8 @@ public final class SearchScreen extends BaseForm {
       search();
     } else if (c == useHistory) {
       useSelectedHistory();
+    } else if (c == favoritesCommand) {
+      navigator.forward(new YoutubeFavoritesScreen(navigator));
     } else if (c == clearHistory) {
       navigator.confirmClearHistory(
           Lang.tr(Configuration.MENU_SEARCH),
@@ -117,6 +125,14 @@ public final class SearchScreen extends BaseForm {
     try {
       settingsManager.saveSearchType(this.searchType);
     } catch (RecordStoreException e) {
+    }
+    if (Configuration.SEARCH_YOUTUBE.equals(this.searchType)) {
+      if (YoutubeApi.isYoutube(keyword)) {
+        YoutubeLinks.open(navigator, keyword);
+        return;
+      }
+      YoutubeResultsScreen.open(navigator, keyword);
+      return;
     }
     MusicSearchHistoryManager.getInstance().record(keyword);
     refreshHistory();

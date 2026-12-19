@@ -71,8 +71,9 @@ public class MenuManager {
     removeMenuItem("menu.stats");
     // Bluesky was removed.
     removeMenuItem("menu.bluesky");
+    // YouTube search moved into the main Search screen; remove old menu entry.
+    removeMenuItem(Configuration.MENU_YOUTUBE);
     boolean hadReddit = hasMenuItem(Configuration.MENU_REDDIT);
-    boolean hadYoutube = hasMenuItem(Configuration.MENU_YOUTUBE);
     boolean hadDiscord = hasMenuItem(Configuration.MENU_DISCORD);
     boolean hadDiscofi = hasMenuItem(Configuration.MENU_DISCOFI);
     boolean hadOpenTTY = hasMenuItem(Configuration.MENU_OPENTTY);
@@ -81,10 +82,6 @@ public class MenuManager {
     // of the user's custom arrangement.
     if (!hadReddit) {
       insertAfterAnchor(Configuration.MENU_REDDIT, Configuration.MENU_PINTEREST);
-    }
-    // YouTube follows Reddit on the first run after the update.
-    if (!hadYoutube) {
-      insertAfterAnchor(Configuration.MENU_YOUTUBE, Configuration.MENU_REDDIT);
     }
     // Discord follows GitHub on the first run after the update.
     if (!hadDiscord) {
@@ -190,7 +187,6 @@ public class MenuManager {
     defaultConfig.add(createMenuItem(Configuration.MENU_WATTPAD, 12, true));
     defaultConfig.add(createMenuItem(Configuration.MENU_PINTEREST, 13, true));
     defaultConfig.add(createMenuItem(Configuration.MENU_REDDIT, 14, true));
-    defaultConfig.add(createMenuItem(Configuration.MENU_YOUTUBE, 15, true));
     defaultConfig.add(createMenuItem(Configuration.MENU_SETTINGS, 16, true));
     defaultConfig.add(createMenuItem(Configuration.MENU_GITHUB, 17, true));
     defaultConfig.add(createMenuItem(Configuration.MENU_DISCORD, 18, true));

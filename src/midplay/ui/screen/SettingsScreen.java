@@ -33,6 +33,7 @@ public final class SettingsScreen extends BaseForm {
   private ChoiceGroup imageProxyGroup;
   private ChoiceGroup togglesGroup;
   private ChoiceGroup playerMethodGroup;
+  private ChoiceGroup youtubeRegionGroup;
   private TextField downloadPathField;
   private TextField proxyField;
   private int autoUpdateIndex;
@@ -63,6 +64,7 @@ public final class SettingsScreen extends BaseForm {
   private String currentPlayerMethod;
   private String currentDownloadPath;
   private int currentColorIndex;
+  private String currentYoutubeRegion;
 
   public SettingsScreen(Navigator navigator, Listener listener) {
     super(Lang.tr(Configuration.MENU_SETTINGS), navigator);
@@ -103,6 +105,9 @@ public final class SettingsScreen extends BaseForm {
       return true;
     }
     if (currentColorIndex != themeColorGroup.getSelectedIndex()) {
+      return true;
+    }
+    if (youtubeRegionGroup != null && !currentYoutubeRegion.equals(selectedYoutubeRegion())) {
       return true;
     }
     if (!currentService.equals(
@@ -245,6 +250,15 @@ public final class SettingsScreen extends BaseForm {
             256,
             TextField.URL);
     append(proxyField);
+
+    youtubeRegionGroup = new ChoiceGroup(Lang.tr("youtube.region"), ChoiceGroup.POPUP);
+    youtubeRegionGroup.append(Lang.tr("youtube.region_auto"), null);
+    for (int i = 1; i < Configuration.YOUTUBE_REGION_CODES.length; i++) {
+      youtubeRegionGroup.append(
+          Configuration.YOUTUBE_REGION_NAMES[i] + " (" + Configuration.YOUTUBE_REGION_CODES[i] + ")",
+          null);
+    }
+    append(youtubeRegionGroup);
   }
 
   private ChoiceGroup createChoiceGroup(
@@ -314,6 +328,9 @@ public final class SettingsScreen extends BaseForm {
     }
     downloadPathField.setString(currentDownloadPath);
     proxyField.setString(savedProxy);
+
+    currentYoutubeRegion = settingsManager.getYoutubeRegion();
+    youtubeRegionGroup.setSelectedIndex(youtubeRegionIndex(currentYoutubeRegion), true);
   }
 
   private void selectChoice(ChoiceGroup group, String[] values, String target) {
@@ -323,6 +340,23 @@ public final class SettingsScreen extends BaseForm {
         break;
       }
     }
+  }
+
+  private int youtubeRegionIndex(String code) {
+    for (int i = 0; i < Configuration.YOUTUBE_REGION_CODES.length; i++) {
+      if (Configuration.YOUTUBE_REGION_CODES[i].equals(code)) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  private String selectedYoutubeRegion() {
+    int index = youtubeRegionGroup.getSelectedIndex();
+    if (index < 0 || index >= Configuration.YOUTUBE_REGION_CODES.length) {
+      return Configuration.DEFAULT_YOUTUBE_REGION;
+    }
+    return Configuration.YOUTUBE_REGION_CODES[index];
   }
 
   private void saveSettings() {
@@ -456,6 +490,11 @@ public final class SettingsScreen extends BaseForm {
       if (!savedProxy.equals(selectedProxy)) {
         hasChanges = true;
         settingsManager.saveHttpProxy(selectedProxy);
+      }
+      String selectedYoutubeRegion = selectedYoutubeRegion();
+      if (!currentYoutubeRegion.equals(selectedYoutubeRegion)) {
+        hasChanges = true;
+        settingsManager.saveYoutubeRegion(selectedYoutubeRegion);
       }
 
       settingsManager.endBatch();

@@ -5,7 +5,6 @@ import midplay.MIDPlay;
 import midplay.net.HttpTextOperation;
 import midplay.net.YoutubeApi;
 import midplay.ui.screen.YoutubeResultsScreen;
-import midplay.ui.screen.YoutubeScreen;
 import midplay.ui.screen.YoutubeVideoScreen;
 import midplay.util.Lang;
 
@@ -32,7 +31,8 @@ public final class YoutubeLinks {
       YoutubeResultsScreen.open(navigator, query);
       return;
     }
-    navigator.forward(new YoutubeScreen(navigator));
+    // Keep behavior safe even without a dedicated YouTube menu screen.
+    YoutubeResultsScreen.open(navigator, id.length() > 0 ? id : "YouTube");
   }
 
   /** Resolves the title and channel through S60Tube before showing the detail screen. */

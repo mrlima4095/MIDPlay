@@ -193,7 +193,8 @@ public class Configuration {
   public static final String SEARCH_PLAYLIST = "media.playlist";
   public static final String SEARCH_ALBUM = "media.album";
   public static final String SEARCH_TRACK = "media.track";
-  public static final String[] ALL_SEARCH_TYPES = {SEARCH_PLAYLIST, SEARCH_ALBUM, SEARCH_TRACK};
+  public static final String SEARCH_YOUTUBE = "media.youtube";
+  public static final String[] ALL_SEARCH_TYPES = {SEARCH_PLAYLIST, SEARCH_ALBUM, SEARCH_TRACK, SEARCH_YOUTUBE};
 
   public static final int AUTO_UPDATE_DISABLED = 0;
   public static final int AUTO_UPDATE_ENABLED = 1;

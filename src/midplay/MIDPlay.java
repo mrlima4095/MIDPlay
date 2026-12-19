@@ -51,7 +51,6 @@ import midplay.ui.screen.TasksScreen;
 import midplay.ui.screen.PinterestScreen;
 import midplay.ui.screen.RedditScreen;
 import midplay.ui.screen.WattpadScreen;
-import midplay.ui.screen.YoutubeScreen;
 import midplay.ui.screen.TeleprompterScreen;
 import midplay.util.Lang;
 import midplay.util.Utils;
@@ -150,7 +149,6 @@ public class MIDPlay extends MIDlet implements MainMenuScreen.MenuHost, MP.Host,
     registerMenuAction(Configuration.MENU_WATTPAD);
     registerMenuAction(Configuration.MENU_PINTEREST);
     registerMenuAction(Configuration.MENU_REDDIT);
-    registerMenuAction(Configuration.MENU_YOUTUBE);
     registerMenuAction(Configuration.MENU_TELEPROMPTER);
   }
 
@@ -407,9 +405,6 @@ public class MIDPlay extends MIDlet implements MainMenuScreen.MenuHost, MP.Host,
     if (key.equalsIgnoreCase("reddit")) {
       return Configuration.MENU_REDDIT;
     }
-    if (key.equalsIgnoreCase("youtube") || key.equalsIgnoreCase("yt")) {
-      return Configuration.MENU_YOUTUBE;
-    }
     if (key.equalsIgnoreCase("mpgram")) {
       return Configuration.MENU_MPGRAM;
     }
@@ -462,8 +457,6 @@ public class MIDPlay extends MIDlet implements MainMenuScreen.MenuHost, MP.Host,
       goToPinterestScreen();
     } else if (Configuration.MENU_REDDIT.equals(key)) {
       goToRedditScreen();
-    } else if (Configuration.MENU_YOUTUBE.equals(key)) {
-      goToYoutubeScreen();
     } else if (Configuration.MENU_MPGRAM.equals(key)) {
       openMPGram();
     } else if (Configuration.MENU_GITHUB.equals(key)) {
@@ -978,9 +971,6 @@ public class MIDPlay extends MIDlet implements MainMenuScreen.MenuHost, MP.Host,
     navigator.forward(new RedditScreen(navigator));
   }
 
-  private void goToYoutubeScreen() {
-    navigator.forward(new YoutubeScreen(navigator));
-  }
 
   private void goToTeleprompterScreen() {
     navigator.forward(new TeleprompterScreen(navigator));
