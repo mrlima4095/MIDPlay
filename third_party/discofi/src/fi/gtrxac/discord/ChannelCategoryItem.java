@@ -21,8 +21,8 @@ public class ChannelCategoryItem extends StringItem {
     }
 
     public void recalc(int width) {
-        definedFont = Fonts.bold;
-        color = Theme.channelCategoryText;
+        setFont(Fonts.bold);
+        setColor(Theme.channelCategoryText);
         
         padding = Fonts.height/7;
         super.recalc(width - padding*2);

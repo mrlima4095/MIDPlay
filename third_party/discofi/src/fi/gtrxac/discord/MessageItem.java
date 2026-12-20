@@ -1,6 +1,6 @@
 package fi.gtrxac.discord;
 
-import fi.gtrxac.discord.model.*;
+import fi.gtrxac.discord.core.model.*;
 import fi.gtrxac.bluewap.ui.*;
 import fi.gtrxac.bluewap.*;
 import javax.microedition.lcdui.Font;
@@ -10,7 +10,8 @@ import tube42.lib.imagelib.ImageUtils;
 
 public class MessageItem extends Item {
     public Message message;
-    private String[] textLines;
+    private RichTextItem richText;
+
     private String displayedAuthor;
     private int timestampX;
     private int timestampY;
@@ -27,16 +28,31 @@ public class MessageItem extends Item {
     private static Font smallerBoldFont;
     private static Font smallerItalicFont;
     
-    private static String unloadedReplyText;
     private static int leftMargin;
     private static int avatarSize;
     public static int contentX;
     public static int contentWidth;
     private static int replyHeight;
 
-    public MessageItem(Message m) {
+    public MessageItem(Message message) {
         super(true);
-        this.message = m;
+        this.message = message;
+
+        if (message.isUnsupported()) {
+            richText = new RichTextItem();
+            richText.addStringPart("(unsupported message)", Fonts.italic);
+        }
+        else {
+            try {
+                richText = new MessageParser(message).parse();
+            }
+            catch (Exception e) {
+                e.printStackTrace();
+                
+                richText = new RichTextItem();
+                richText.addStringPart(message.content, Fonts.plain);
+            }
+        }
     }
 
     public void draw(Graphics g, ListScreen screen, int width, boolean highlighted) {
@@ -57,7 +73,7 @@ public class MessageItem extends Item {
         // Author line
         if (message.showAuthor) {
             // Reply
-            if (message.isReply) {
+            if (message.replyType != Message.REPLY_NONE) {
                 // Lines connecting reply to message
                 drawReplyConnectorLines(g);
                 drawReplyOnScreen(g, highlighted);
@@ -80,7 +96,7 @@ public class MessageItem extends Item {
         }
 
         // Message content
-        drawMessageContent(g, textY, highlighted);
+        drawMessageContent(g, screen, width, highlighted, textY);
     }
 
     private void drawReplyConnectorLines(Graphics g) {
@@ -143,7 +159,7 @@ public class MessageItem extends Item {
         // Message content
         g.setColor(Theme.replyContent);
         g.setFont(smallerItalicFont);
-        g.drawString(unloadedReplyText, x, y, 0);
+        g.drawString(displayedReplyContent, x, y, 0);
     }
 
     private void drawAvatar(Graphics g, User user, int x, int y, int size) {
@@ -168,7 +184,7 @@ public class MessageItem extends Item {
         }
     }
 
-    private void drawMessageContent(Graphics g, int y, boolean highlighted) {
+    private void drawMessageContent(Graphics g, ListScreen screen, int width, boolean highlighted, int y) {
         if (message.isStatus || message.isForwarded) {
             g.setColor(highlighted ? Theme.messageTextStatusSel : Theme.messageTextStatus);
         }
@@ -185,10 +201,9 @@ public class MessageItem extends Item {
 
         g.setFont(Fonts.plain);
 
-        for (int i = 0; i < textLines.length; i++) {
-            g.drawString(textLines[i], contentX, y, 0);
-            y += Fonts.height;
-        }
+        g.translate(contentX, y);
+        richText.draw(g, screen, width, highlighted);
+        g.translate(-contentX, -y);
     }
 
     // Callback
@@ -232,8 +247,8 @@ public class MessageItem extends Item {
             "(unsupported message)" :
             message.content;
 
-        textLines = Util.wordWrap(displayedContent, contentWidth, Fonts.plain);
-        height = Fonts.height*textLines.length;
+        richText.recalc(contentWidth);
+        height = richText.height;
 
         if (message.isForwarded) {
             height += Fonts.height;  // extra line for the "Forwarded" text
@@ -254,12 +269,9 @@ public class MessageItem extends Item {
         calcAuthorHeight();
         calcTimestampAndAuthor();
 
-        if (!message.isReply) return;
+        if (message.replyType == Message.REPLY_NONE) return;
         calcReplyHeight();
-        calcUnloadedReplyContent();
         updateReplyImage();
-
-        if (message.replyAuthor == null) return;
         calcReplyContent();
     }
 
@@ -301,35 +313,29 @@ public class MessageItem extends Item {
         timestampY += replyHeight;
     }
 
-    private void calcUnloadedReplyContent() {
-        // Replies usually don't load in the inbox screen, so there we instead have "Replied to you"
-        String fullText = (App.getCurrentScreen() instanceof ChatScreen) ?
-            "Message could not be loaded" : "Replied to you";
-
-        unloadedReplyText = getDisplayedReplyContent(fullText, smallerItalicFont, 0);
-    }
-
     private void calcReplyContent() {
-        int replyAuthorRightMargin = Fonts.height/3;
-
         if (message.replyAuthor != null) {
+            int replyAuthorRightMargin = Fonts.height/3;
+
             displayedReplyAuthor = Util.stringToWidth(
                 message.replyAuthor.name, smallerBoldFont, contentWidth/2);
 
             replyAuthorWidth = smallerBoldFont.stringWidth(displayedReplyAuthor)
                 + replyAuthorRightMargin;
-
-            displayedReplyContent = getDisplayedReplyContent(
-                message.replyContent, smallerFont, replyAuthorWidth);
         }
+        else {
+            replyAuthorWidth = 0;
+        }
+
+        displayedReplyContent = getDisplayedReplyContent(replyAuthorWidth);
     }
 
-    private static String getDisplayedReplyContent(String text, Font font, int replyAuthorWidth) {
+    private String getDisplayedReplyContent(int replyAuthorWidth) {
         if (Settings.fontSize == Font.SIZE_SMALL) {
             // Small font size
             // -> replies are drawn to separate image to be downscaled
             // -> truncation not needed as the text is already cut off by image borders
-            return text;
+            return getReplyContent();
         }
         else {
             // Larger font size
@@ -337,10 +343,42 @@ public class MessageItem extends Item {
             // -> needs truncation so the text doesn't draw over the scrollbar
             int avatarAreaWidth = smallerFont.getHeight() + Fonts.height/3;
 
+            Font font = (message.replyAuthor != null) ? smallerFont : smallerItalicFont;
+
             int replyContentAvailableWidth =
                 contentWidth - avatarAreaWidth - replyAuthorWidth;
 
-            return Util.stringToWidth(text, font, replyContentAvailableWidth);
+            return Util.stringToWidth(getReplyContent(), font, replyContentAvailableWidth);
+        }
+    }
+
+    private String getReplyContent() {
+        if (message.replyType == Message.REPLY_DELETED) {
+            return "Original message was deleted";
+        }
+        if (message.replyAuthor != null && message.replyContent != null) {
+            return message.replyContent;
+        }
+
+        // Replies usually don't load in the inbox screen, so for a more user-friendly fallback,
+        // we show "Replied to you" if it replies to us.
+        return messageRepliesToActiveUser() ?
+            "Replied to you" : "Message could not be loaded";
+    }
+
+    private boolean messageRepliesToActiveUser() {
+        // In the case of an unloaded reply, we cannot get this info directly. A close
+        // approximation is checking if it mentions us but doesn't have a mention tag for us.
+        try {
+            Account acc = Accounts.getActive();
+            String myIdString = Long.toString(acc.getUserID());
+
+            return message.mentions != null &&
+                message.mentions.get(myIdString) != null &&
+                message.content.indexOf("<@" + myIdString + ">") == -1;
+        }
+        catch (Exception e) {
+            return false;
         }
     }
 

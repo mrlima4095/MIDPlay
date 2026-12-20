@@ -10,12 +10,15 @@ import javax.microedition.lcdui.Graphics;
 public class StringItem extends Item {
     protected String text;
     
-    protected Font definedFont;
-    private Font font;
     private String[] textLines;
     private int align;
     private int x;
-    protected int color;
+
+    private boolean isCustomFont;
+    private Font font;
+
+    private boolean isCustomColor;
+    private int color;
 
     public StringItem(String text) {
         this(text, null);
@@ -28,8 +31,8 @@ public class StringItem extends Item {
     public StringItem(String text, Font font, int align) {
         super(false);
         this.text = text;
-        this.definedFont = font;
         this.align = align;
+        setFont(font);
     }
 
     public void draw(Graphics g, ListScreen screen, int width, boolean highlighted) {
@@ -44,11 +47,12 @@ public class StringItem extends Item {
     }
 
     public void recalc(int width) {
-        color = Colors.stringItemText;
-
-        // Allow font size to change if font was not defined in constructor
-        font = definedFont;
-        if (font == null) font = Fonts.plain;
+        if (!isCustomColor) {
+            color = Colors.stringItemText;
+        }
+        if (!isCustomFont) {
+            font = Fonts.plain;
+        }
 
         textLines = Util.wordWrap(text, width, font);
         height = font.getHeight()*textLines.length;
@@ -69,6 +73,10 @@ public class StringItem extends Item {
         return align;
     }
 
+    /**
+     * Set the alignment for this item.
+     * The alignment value must be a valid LCDUI align value for Graphics.drawString().
+     */
     public void setAlign(int newAlign) {
         align = newAlign;
         needRecalc();
@@ -76,5 +84,60 @@ public class StringItem extends Item {
 
     public int getX() {
         return x;
+    }
+    
+    /**
+     * Set a custom color for the text shown in this item.
+     * 
+     * If the color is expected to change on the fly (e.g. due to theme change),
+     * setColor() should be called in the StringItem subclass's recalc() method.
+     */
+    public void setColor(int newColor) {
+        isCustomColor = true;
+        color = newColor;
+        needRecalc();
+    }
+
+    /**
+     * Remove the custom color for this item.
+     * When the item is next drawn, it will use the default StringItem text color.
+     */
+    public void clearColor() {
+        isCustomColor = false;
+        needRecalc();
+    }
+
+    public int getColor() {
+        return isCustomColor ? color : Colors.stringItemText;
+    }
+
+    /**
+     * Set a custom font for the text shown in this item.
+     * 
+     * If the font is expected to change on the fly (e.g. due to font size change),
+     * setFont() should be called in the StringItem subclass's recalc() method.
+     */
+    public void setFont(Font newFont) {
+        if (newFont == null) {
+            clearFont();
+        }
+        else {
+            isCustomFont = true;
+            font = newFont;
+            needRecalc();
+        }
+    }
+
+    /**
+     * Remove the custom font for this item.
+     * When the item is next drawn, it will use the plain font.
+     */
+    public void clearFont() {
+        isCustomFont = false;
+        needRecalc();
+    }
+
+    public Font getFont() {
+        return isCustomFont ? font : Fonts.plain;
     }
 }

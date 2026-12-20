@@ -5,7 +5,8 @@ import javax.microedition.lcdui.*;
 import fi.gtrxac.bluewap.*;
 
 /**
- * The canvas that shows and handles all screens managed by the UI framework.
+ * The canvas that shows and handles all screens managed by the UI framework,
+ * as well as the custom titlebar and softkey bar.
  */
 public class AppCanvas extends Canvas {
     public static final AppCanvas instance = new AppCanvas();
@@ -289,7 +290,14 @@ public class AppCanvas extends Canvas {
         }
     }
 
+    public static boolean consumePointerReleased;
+
     protected void pointerReleased(int x, int y) {
+        if (consumePointerReleased) {
+            consumePointerReleased = false;
+            return;
+        }
+
         y -= getBaseY();
         if (softkeyAreaPressed && handleSoftkeyPress(x, y, true)) return;
 
@@ -333,9 +341,37 @@ public class AppCanvas extends Canvas {
         return true;
     }
 
+    public static void showOptionsMenu(boolean forItem) {
+        Vector allCommands = instance.remainingCommands;
+        Vector commands = allCommands;
+
+        // For non-touch Options menu, show all commands
+        // For touch Options menu, show non-item commands
+        // For touch tap-and-hold menu, show item commands
+
+        if (forItem || Platform.isTouch) {
+            commands = new Vector();
+
+            for (int i = 0; i < allCommands.size(); i++) {
+                Command c = (Command) allCommands.elementAt(i);
+                boolean isItemCommand = (c.getCommandType() == Command.ITEM);
+
+                if ((forItem && isItemCommand) ||
+                    (!forItem && Platform.isTouch && !isItemCommand)) {
+
+                    commands.addElement(c);
+                }
+            }
+        }
+
+        if (commands.size() > 0) {
+            AppBase.pushScreen(new OptionsScreen(commands));
+        }
+    }
+
     private void leftSoftkeyPressed() {
         if (optionsCommandShown) {
-            AppBase.pushScreen(new OptionsScreen(remainingCommands));
+            showOptionsMenu(false);
         }
         else if (leftSideCommand != null) {
             runCommand(leftSideCommand);

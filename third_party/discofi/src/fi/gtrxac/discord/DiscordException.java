@@ -59,26 +59,22 @@ public class DiscordException extends Exception {
     public void show() {
         printStackTrace();
 
-        Dialog d = new Dialog();
-
-        Font largerBold = Fonts.get(1, true, false, false);
         String title = (friendlyMessage != null) ? friendlyMessage : message;
-
-        d.listView.addItem(new StringItem(title, largerBold));
+        TitledDialog d = new TitledDialog(title);
 
         boolean haveTips = (tips != null && tips.size() > 0);
 
         if (haveTips) {
-            d.listView.addItem("Please try the following:");
+            d.addItem("Please try the following:");
 
             String[] tipsArray = new String[tips.size()];
             tips.copyInto(tipsArray);
-            d.listView.addItem(new StringListItem(tipsArray));
+            d.addItem(new StringListItem(tipsArray));
         }
 
         if (friendlyMessage != null) {
             String details = haveTips ? ("Details:\n" + message) : message;
-            d.listView.addItem(details);
+            d.addItem(details);
         }
 
         App.pushScreen(d);

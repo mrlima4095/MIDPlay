@@ -118,18 +118,17 @@ public class Platform extends Canvas {
 	}
 
 	private static boolean isTouch() {
-		// This touchscreen check would crash the app on S60v2, so we return
-		// false for all Nokia Symbian pre-9.3 phones, as they are all keypad
-		// phones.
-		// We have to check for Nokia because UIQ is a thing, and I don't know
-		// how to check for UIQ.
-		// This could still crash on non-Nokia S60v2 phones, but those are rare.
-		if (isNokia && isSymbian && !isJ9S60Version("")) return false;
-		
-		// On the Samsung S7220 and S7350, hasPointerEvents() returns true
-		// even though they are not touchscreen phones.
-		return (new Platform()).hasPointerEvents() && 
-			plat.indexOf("S7220") == -1 && plat.indexOf("S7350") == -1;
+		try {
+			// On a few Samsung phones, hasPointerEvents() returns true
+			// even though they are not touchscreen phones.
+			return (new Platform()).hasPointerEvents() && 
+				plat.indexOf("S7220") == -1 && plat.indexOf("S7350") == -1 &&
+				plat.indexOf("S5350") == -1;
+		}
+		catch (Throwable t) {
+			// The touchscreen check throws an error on S60v2.
+			return false;
+		}
 	}
 
 	private static boolean isSamsung() {

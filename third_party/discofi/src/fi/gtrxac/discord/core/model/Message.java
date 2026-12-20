@@ -1,4 +1,4 @@
-package fi.gtrxac.discord.model;
+package fi.gtrxac.discord.core.model;
 
 import fi.gtrxac.discord.*;
 import fi.gtrxac.bluewap.Util;
@@ -18,6 +18,15 @@ public class Message {
     public static final int TYPE_BOOSTED_LEVEL_1 = 9; 
     public static final int TYPE_BOOSTED_LEVEL_2 = 10;
     public static final int TYPE_BOOSTED_LEVEL_3 = 11;
+    public static final int TYPE_REPLY = 19;
+    public static final int TYPE_THREAD_STARTER_MESSAGE = 21;
+    public static final int TYPE_CONTEXT_MENU_COMMAND = 23;
+
+    // Which type of reply this message is
+    public static final int REPLY_NONE = 0;  // not a reply
+    public static final int REPLY_NORMAL = 1;  // normal reply with visible/loaded content
+    public static final int REPLY_UNLOADED = 2;  // "Message could not be loaded"
+    public static final int REPLY_DELETED = 3;  // "Original message was deleted"
 
     public long id;
     public User author;
@@ -25,12 +34,13 @@ public class Message {
     public boolean showAuthor;
     public String timestamp;
     public Vector attachments;
+    public Hashtable mentions;
     public long channelID;
 
     public boolean isStatus;
     public boolean isForwarded;
-    public boolean isReply;
 
+    public int replyType;  // REPLY_* constant
     public long replyID;
     public User replyAuthor;
     public String replyContent;
@@ -50,8 +60,9 @@ public class Message {
             content = parseStatusMessage(contentObject, type);
         }
         else {
+            parseMentions(contentObject);
             content = parseContent(contentObject);
-            parseReply(contentObject);
+            parseReply(type, contentObject);
             parseAttachments(contentObject);
         }
     }
@@ -74,28 +85,55 @@ public class Message {
     }
 
     private String parseContent(JSONObject contentObject) {
-        try {
-            MessageParser parser = new MessageParser(contentObject);
-            return parser.parse();
-        }
-        catch (Exception e) {
-            e.printStackTrace();
-
-            String rawContent = contentObject.getString("content", null);
-            if (rawContent == null) return "";
-            return rawContent;
-        }
+        String rawContent = contentObject.getString("content", null);
+        if (rawContent == null) return "";
+        return rawContent;
     }
 
-    private void parseReply(JSONObject data) {
-        try {
-            data.getObject("message_reference");
-            isReply = true;
+    public static boolean isReply(int messageType) {
+        return messageType == TYPE_REPLY ||
+            messageType == TYPE_THREAD_STARTER_MESSAGE ||
+            messageType == TYPE_CONTEXT_MENU_COMMAND;
+    }
+
+    private void parseReply(int messageType, JSONObject data) {
+        if (!isReply(messageType)) {
+            replyType = REPLY_NONE;
+            return;
         }
-        catch (Exception e) {}
+
+        /**
+         * https://docs.discord.food/resources/message
+         * 
+         * referenced_message:
+         * 
+         * This field is only returned for messages with a type of REPLY, THREAD_STARTER_MESSAGE,
+         * or CONTEXT_MENU_COMMAND.
+         * 
+         * If [...] the referenced_message field is not present, the backend did not attempt to
+         * fetch the message, so its state is unknown.
+         * If the field exists but is null, the referenced message was deleted.
+         */
 
         try {
-            Message replyMessage = new Message(data.getObject("referenced_message"));
+            data.getObject("referenced_message");
+        }
+        catch (Exception e) {
+            replyType = REPLY_UNLOADED;
+            return;
+        }
+
+        try {
+            JSONObject replyMessageJson = data.getObject("referenced_message");
+
+            if (replyMessageJson == null) {
+                replyType = REPLY_DELETED;
+                return;
+            }
+
+            replyType = REPLY_NORMAL;
+
+            Message replyMessage = new Message(replyMessageJson);
             replyID = replyMessage.id;
             replyAuthor = replyMessage.author;
 
@@ -140,6 +178,27 @@ public class Message {
                 attachments.addElement(attachment);
             }
             catch (Exception e) {}
+        }
+    }
+
+    private void parseMentions(JSONObject data) {
+        JSONArray mentionArray = data.getArray("mentions", null);
+        if (mentionArray == null) return;
+
+        for (int i = 0; i < mentionArray.size(); i++) {
+            try {
+                JSONObject mention = mentionArray.getObject(i);
+                User mentionedUser = new User(mention);
+                String id = Long.toString(mentionedUser.id);
+
+                if (mentions == null) {
+                    mentions = new Hashtable(3);
+                }
+                mentions.put(id, mentionedUser.name);
+            }
+            catch (Exception e) {
+                e.printStackTrace();
+            }
         }
     }
 
@@ -210,7 +269,7 @@ public class Message {
         if (above.author.id != author.id) return true;
 
         // This message is a reply -> true
-        if (isReply) return true;
+        if (replyType != REPLY_NONE) return true;
 
         // This message only consists of an attachment -> true
         if (attachments != null && content.length() == 0) return true;

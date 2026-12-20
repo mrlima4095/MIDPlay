@@ -1,6 +1,6 @@
 package fi.gtrxac.discord;
 
-import fi.gtrxac.discord.model.*;
+import fi.gtrxac.discord.core.model.*;
 import fi.gtrxac.bluewap.ui.*;
 import fi.gtrxac.bluewap.*;
 import javax.microedition.lcdui.Command;
@@ -17,7 +17,7 @@ public class SettingsScreen extends ListScreen implements CommandListener {
     private RadioButtonGroup avatarGroup;
     private RadioButtonGroup timeFormatGroup;
     private TextFieldItem messageCountField;
-    private RadioButtonGroup sendTypingGroup;
+    private CheckboxItem sendTypingCheckbox;
 
     public SettingsScreen() {
         super();
@@ -66,12 +66,8 @@ public class SettingsScreen extends ListScreen implements CommandListener {
         addItem("Message load count:");
         addItem(messageCountField);
 
-        sendTypingGroup = new RadioButtonGroup();
-        addItem("Send typing indicator:");
-        addItem(new RadioButtonItem(sendTypingGroup, "On"));
-        addItem(new RadioButtonItem(sendTypingGroup, "Off"));
-
-        sendTypingGroup.setTickedIndex(Settings.sendTypingIndicator ? 0 : 1);
+        addItem(sendTypingCheckbox = new CheckboxItem("Send typing indicator"));
+        sendTypingCheckbox.setChecked(Settings.sendTypingIndicator);
 
         setCommandListener(this);
         addCommand(new Command("Back", Command.BACK, CMD_BACK));
@@ -85,7 +81,7 @@ public class SettingsScreen extends ListScreen implements CommandListener {
         Settings.squareAvatars = (avatarGroup.getTickedIndex() == 1);
         Settings.use12hTime = (timeFormatGroup.getTickedIndex() == 0);
         Settings.messageLoadCount = parseMessageLoadCount();
-        Settings.sendTypingIndicator = (sendTypingGroup.getTickedIndex() == 0);
+        Settings.sendTypingIndicator = sendTypingCheckbox.isChecked();
 
         // HTTPQueue.maxSlots = Integer.parseInt(connLimitField.getValue());
         // if (HTTPQueue.maxSlots < 1) HTTPQueue.maxSlots = 1;

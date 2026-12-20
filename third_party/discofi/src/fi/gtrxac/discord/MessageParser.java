@@ -1,25 +1,30 @@
 package fi.gtrxac.discord;
 
-import fi.gtrxac.discord.model.*;
+import fi.gtrxac.bluewap.ui.*;
+import fi.gtrxac.discord.core.model.*;
 import cc.nnproject.json.*;
+import java.util.Hashtable;
 
 public class MessageParser {
-    private JSONObject inputContentObject;
     private String inputContent;
-    private int readOffset;
-    private StringBuffer outputContent; 
+    private Hashtable inputMentions;
+    private RichTextItem outputRichText;
 
-    public MessageParser(JSONObject contentObject) {
-        inputContentObject = contentObject;
-        inputContent = contentObject.getString("content", null);
-        outputContent = new StringBuffer(); 
+    private int readOffset;
+    private StringBuffer waitingBuffer;
+
+    public MessageParser(Message message) {
+        inputContent = message.content;
+        inputMentions = message.mentions;
+        outputRichText = new RichTextItem();
+        waitingBuffer = new StringBuffer();
 
         if (inputContent == null) {
             inputContent = "";
         }
     }
 
-    public String parse() {
+    public RichTextItem parse() {
         while (readOffset < inputContent.length()) {
             char currentChar = inputContent.charAt(readOffset);
 
@@ -27,12 +32,30 @@ public class MessageParser {
                 continue;
             }
             else {
-                outputContent.append(currentChar);
+                waitingBuffer.append(currentChar);
                 readOffset++;
             }
         }
 
-        return outputContent.toString();
+        flushWaitingBuffer();
+        return outputRichText;
+    }
+
+    private void flushWaitingBuffer() {
+        if (waitingBuffer.length() == 0) return;
+
+        outputRichText.addStringPart(waitingBuffer.toString(), Fonts.plain);
+        waitingBuffer.setLength(0);
+    }
+
+    private boolean addOutputPart(RichTextPart part) {
+        flushWaitingBuffer();
+        outputRichText.addPart(part);
+        return true;
+    }
+
+    private boolean addMentionPart(String text) {
+        return addOutputPart(new RichTextMentionPart(text));
     }
 
     private boolean parseMentionAndMoveCursor() {
@@ -84,28 +107,15 @@ public class MessageParser {
      * On failure, return false.
      */
     private boolean parseUserMention(String userID) {
-        // From the mentions object, find the user that this ID belongs to
-        try {
-            JSONArray mentions = inputContentObject.getArray("mentions");
+        String mentionName = (String) inputMentions.get(userID);
 
-            for (int i = 0; i < mentions.size(); i++) {
-                JSONObject mention = mentions.getObject(i);
-                String mentionID = mention.getString("id", null);
-
-                if (userID.equals(mentionID)) {
-                    String mentionName = mention.getString("username", "unknown");
-
-                    outputContent.append("@").append(mentionName);
-                    return true;
-                }
-            }
+        if (mentionName != null) {
+            return addMentionPart("@" + mentionName);
         }
-        catch (JSONException e) {}
 
         if (!isValidID(userID)) return false;
         
-        outputContent.append("@unknown");
-        return true;
+        return addMentionPart("@unknown");
     }
 
     private boolean parseChannelMention(String channelID) {
@@ -116,8 +126,8 @@ public class MessageParser {
             Channel channel = acc.channelCache.getChannelByID(0, id);
 
             if (channel != null) {
-                outputContent.append(channel.getNameForMention());
-                return true;
+                String channelName = channel.getNameForMention();
+                return addMentionPart(channelName);
             }
         }
         catch (NumberFormatException e) {
@@ -126,8 +136,7 @@ public class MessageParser {
 
         if (!isValidID(channelID)) return false;
 
-        outputContent.append("#unknown");
-        return true;
+        return addMentionPart("#unknown");
     }
 
     /**
@@ -146,8 +155,7 @@ public class MessageParser {
         if (!isValidEmojiName(emojiName)) return false;
         if (!isValidID(emojiID)) return false;
 
-        outputContent.append(':').append(emojiName).append(':');
-        return true;
+        return addOutputPart(new RichTextEmojiPart());
     }
 
     private boolean isValidEmojiName(String name) {

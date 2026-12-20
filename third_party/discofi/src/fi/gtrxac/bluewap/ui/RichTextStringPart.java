@@ -35,7 +35,7 @@ public class RichTextStringPart extends RichTextPart {
                 curLine = curLine.substring(0, curLine.length() - 1);
             }
             
-            RichTextStringPart newPart = new RichTextStringPart(curLine, font);
+            RichTextStringPart newPart = createCopy(curLine);
             resultVec.addElement(newPart);
 
             remainingText = remainingText.substring(curLine.length());
@@ -46,13 +46,17 @@ public class RichTextStringPart extends RichTextPart {
         return result;
     }
 
+    public RichTextStringPart createCopy(String newText) {
+        return new RichTextStringPart(newText, font);
+    }
+
     public boolean isWhitespace() {
         return "".equals(text.trim());
     }
 
     public RichTextPart merge(RichTextPart other) {
         // can we merge?
-        if (!(other instanceof RichTextStringPart)) return null;
+        if (getClass() != other.getClass()) return null;
 
         RichTextStringPart otherStrPart = (RichTextStringPart) other;
 
@@ -64,7 +68,7 @@ public class RichTextStringPart extends RichTextPart {
             // if (font.getFace() != otherStrPart.font.getFace()) return null;  // we don't use different font faces
         }
 
-        return new RichTextStringPart(text + otherStrPart.text, font);
+        return createCopy(text + otherStrPart.text);
     }
 
     public String getText() {
@@ -83,5 +87,9 @@ public class RichTextStringPart extends RichTextPart {
     public void setFont(Font newFont) {
         font = newFont;
         needRecalc();
+    }
+
+    public String toString() {
+        return super.toString() + " '" + text + "'";
     }
 }

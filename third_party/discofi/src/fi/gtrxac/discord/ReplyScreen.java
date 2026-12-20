@@ -1,6 +1,6 @@
 package fi.gtrxac.discord;
 
-import fi.gtrxac.discord.model.*;
+import fi.gtrxac.discord.core.model.*;
 import fi.gtrxac.bluewap.ui.*;
 import fi.gtrxac.bluewap.*;
 import javax.microedition.lcdui.Command;
@@ -12,7 +12,7 @@ public class ReplyScreen extends ListScreen implements CommandListener {
     public static final int CMD_SEND = 2;
 
     private TextFieldItem messageField;
-    private RadioButtonGroup mentionGroup;
+    private CheckboxItem mentionCheckbox;
     private Channel channel;
     private Message replyTarget;
 
@@ -31,11 +31,8 @@ public class ReplyScreen extends ListScreen implements CommandListener {
         addItem(messageField = new TextFieldItem(title, messageDraft, 2000, 0));
         setHighlightedItem(messageField);
 
-        addItem(new StringItem("Mention author", Fonts.bold));
-
-        mentionGroup = new RadioButtonGroup();
-        addItem(new RadioButtonItem(mentionGroup, "On"));
-        addItem(new RadioButtonItem(mentionGroup, "Off"));
+        addItem(mentionCheckbox = new CheckboxItem("Mention author"));
+        mentionCheckbox.setChecked(true);
 
         setCommandListener(this);
         addCommand(new Command("Back", Command.BACK, CMD_BACK));
@@ -58,7 +55,7 @@ public class ReplyScreen extends ListScreen implements CommandListener {
                 h.channel = channel;
                 h.message = messageField.getValue();
                 h.recipientMessageId = replyTarget.id;
-                h.sendPing = mentionGroup.getTickedIndex() == 0;
+                h.sendPing = mentionCheckbox.isChecked();
                 h.start();
 
                 App.popScreen();

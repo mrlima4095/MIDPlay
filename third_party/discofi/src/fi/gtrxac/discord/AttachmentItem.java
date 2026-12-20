@@ -2,7 +2,7 @@ package fi.gtrxac.discord;
 
 import fi.gtrxac.bluewap.ui.*;
 import fi.gtrxac.bluewap.client.*;
-import fi.gtrxac.discord.model.*;
+import fi.gtrxac.discord.core.model.*;
 import javax.microedition.lcdui.Graphics;
 
 public class AttachmentItem extends SingleLineLinkItem {

@@ -1,4 +1,4 @@
-package fi.gtrxac.discord.model;
+package fi.gtrxac.discord.core.model;
 
 import fi.gtrxac.discord.Account;
 import cc.nnproject.json.*;

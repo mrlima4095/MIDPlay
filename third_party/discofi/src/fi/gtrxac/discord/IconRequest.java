@@ -1,6 +1,6 @@
 package fi.gtrxac.discord;
 
-import fi.gtrxac.discord.model.*;
+import fi.gtrxac.discord.core.model.*;
 import java.util.*;
 
 /**

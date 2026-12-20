@@ -1,4 +1,4 @@
-package fi.gtrxac.discord.util;
+package fi.gtrxac.discord.core.util;
 
 public class LRUCacheEntry {
     private static long usageCounter;

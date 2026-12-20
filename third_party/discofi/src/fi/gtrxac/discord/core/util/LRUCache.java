@@ -1,4 +1,4 @@
-package fi.gtrxac.discord.util;
+package fi.gtrxac.discord.core.util;
 
 import java.util.*;
 

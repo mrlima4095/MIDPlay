@@ -94,7 +94,7 @@ public class Colors {
     public static int optionItemTextSel;
 
     /**
-     * RadioButtonItem
+     * RadioButtonItem and CheckboxItem
      */
     public static int radioButtonItemBackgroundSel;
     public static int radioButtonOutline;

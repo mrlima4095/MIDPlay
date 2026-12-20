@@ -91,7 +91,9 @@ public class ListScreen extends Screen implements Runnable {
                 if (g.getTranslateY() + item.height > 0) {
                     // g.setColor(0xFF0000);
                     // g.drawRect(0, 0, contentWidth, item.height);
-                    item.draw(g, this, contentWidth, highlightedIndex == i);
+
+                    boolean highlight = (highlightedIndex == i && showHighlight);
+                    item.draw(g, this, contentWidth, highlight);
                 }
                 g.translate(0, item.height + itemPadding);
 
@@ -168,6 +170,9 @@ public class ListScreen extends Screen implements Runnable {
     }
 
     public void keyEvent(int keyCode, int gameAction) {
+        showHighlight = true;
+        globalTouchMode = false;
+
         if (items.size() == 0) return;
 
         switch (gameAction) {
@@ -287,6 +292,17 @@ public class ListScreen extends Screen implements Runnable {
         }
     }
 
+    private void setHighlightedIndex(int index, boolean makeVisible) {
+        if (index < 0 || index >= getItemCount()) {
+            throw new ArrayIndexOutOfBoundsException();
+        }
+        highlightedIndex = index;
+        recalcItems(0, false);
+        if (makeVisible) makeSelectedItemVisible();
+        highlightedItemChanged();
+        AppBase.repaint();
+    }
+
     // _________________________________________________________________________
     //
     //  Touch handling and kinetic scrolling
@@ -301,6 +317,9 @@ public class ListScreen extends Screen implements Runnable {
     private long lastPointerTime;
     private int lastPointerY;
 
+    private static boolean globalTouchMode = Platform.isTouch;
+
+    private boolean showHighlight = !globalTouchMode;
     public boolean usingScrollBar;
     private int lastScrollBarY;
     private boolean pressedOnBlank;
@@ -342,9 +361,10 @@ public class ListScreen extends Screen implements Runnable {
     public void pointerPressed(int x, int y) {
         if (bannerText != null) y -= bannerHeight;
 
-        // Use scrollbar if the content is tall enough to be scrollable and the user pressed on the right edge of the screen
+        // Use scrollbar if the content is tall enough to be scrollable and the user pressed on the
+        // right edge of the screen
         // Note: Scrollbar hitbox is wider than the actual rendered scrollbar
-        usingScrollBar = isScrollable() && x > getWidth() - Fonts.height*4/3;
+        usingScrollBar = (isScrollable() && x > getWidth() - Fonts.height*4/3);
 
         if (usingScrollBar) {
             velocity = 0;  // stop any kinetic scrolling
@@ -352,6 +372,10 @@ public class ListScreen extends Screen implements Runnable {
             handleScrollBar(y);
             return;
         }
+        
+        showHighlight = true;
+        globalTouchMode = true;
+        
         lastPointerY = y;
         totalScroll = 0;
         totalScrollAbs = 0;
@@ -362,9 +386,10 @@ public class ListScreen extends Screen implements Runnable {
         int tappedItemIndex = getItemIndexAtY(y);
 
         if (tappedItemIndex != -1) {
-            setHighlightedIndex(tappedItemIndex);
+            setHighlightedIndex(tappedItemIndex, false);
         }
 
+        startHoldForOptionsThread();
         AppBase.repaint();
     }
 
@@ -396,6 +421,9 @@ public class ListScreen extends Screen implements Runnable {
     }
     
     public void pointerReleased(int x, int y) {
+        showHighlight = false;
+        stopHoldForOptionsThread();
+
         if (bannerText != null) y -= bannerHeight;
 
         if (usingScrollBar) {
@@ -438,6 +466,58 @@ public class ListScreen extends Screen implements Runnable {
             if (y - item.y < item.height) return i;
         }
         return -1;
+    }
+
+    // _________________________________________________________________________
+    //
+    //  "Hold for options menu" behavior
+    // _________________________________________________________________________
+    //
+
+    private HoldForOptionsThread currentHoldForOptionsThread;
+
+    private class HoldForOptionsThread extends Thread {
+        public boolean running = true;
+
+        public void run() {
+            Util.sleep(500);
+
+            // This screen is still being shown and the pointer was held in place for 1 sec
+            if (running && ownerIsCurrentScreen() &&
+                AppCanvas.instance.isShown() && pointerWasTapped()) {
+
+                showHighlight = false;
+                AppBase.repaint();
+
+                AppCanvas.consumePointerReleased = true;
+                AppCanvas.showOptionsMenu(true);
+            }
+        }
+
+        /**
+         * Check if the owner of this thread is the currently shown screen or
+         * the current tab in the currently shown TabbedListScreen.
+         */
+        private boolean ownerIsCurrentScreen() {
+            Screen current = AppBase.getCurrentScreen();
+            if (current == ListScreen.this) return true;
+            if (!(current instanceof TabbedListScreen)) return false;
+
+            ListView currentTab = ((TabbedListScreen) current).getCurrentTab();
+            return (currentTab == ListScreen.this);
+        }
+    }
+
+    private void startHoldForOptionsThread() {
+        stopHoldForOptionsThread();
+        currentHoldForOptionsThread = new HoldForOptionsThread();
+        currentHoldForOptionsThread.start();
+    }
+
+    private void stopHoldForOptionsThread() {
+        if (currentHoldForOptionsThread != null) {
+            currentHoldForOptionsThread.running = false;
+        }
     }
 
     // _________________________________________________________________________
@@ -541,14 +621,7 @@ public class ListScreen extends Screen implements Runnable {
     }
 
     public void setHighlightedIndex(int index) {
-        if (index < 0 || index >= getItemCount()) {
-            throw new ArrayIndexOutOfBoundsException();
-        }
-        highlightedIndex = index;
-        recalcItems(0, false);
-        makeSelectedItemVisible();
-        highlightedItemChanged();
-        AppBase.repaint();
+        setHighlightedIndex(index, true);
     }
 
     public int getHighlightedIndex() {

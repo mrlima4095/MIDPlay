@@ -131,9 +131,7 @@ public class StandardHTTP extends HTTP {
 			if (!clientUa.endsWith(" ")) {
 				clientUa += " ";
 			}
-			String ver = "1.0";
-			try { ver = AppBase.appProperty("MIDlet-Version"); } catch (Exception e) {}
-			clientUa += "BlueWAPServer/" + ver;
+			clientUa += "BlueWAPServer/" + AppBase.instance.getAppProperty("MIDlet-Version");
 		}
 		setHeader("User-Agent", clientUa);
 //#endif

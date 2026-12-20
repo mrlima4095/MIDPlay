@@ -3,8 +3,8 @@ package fi.gtrxac.discord;
 import fi.gtrxac.bluewap.ui.*;
 
 /**
- * Adds Discofi-specific color entries which are used
- * in addition to the BlueWAP UI framework's colors.
+ * Adds Discofi-specific color entries which are used in addition to the BlueWAP
+ * UI framework's colors.
  */
 public class Theme extends Colors {
     /**
@@ -38,6 +38,12 @@ public class Theme extends Colors {
     public static int replyContent;
     public static int avatarPlaceholder;
 
+    /**
+     * RichTextMentionItem
+     */
+    public static int mentionBackground;
+    public static int mentionText;
+
     public static void loadLightTheme() {
         Colors.load();
 
@@ -56,6 +62,8 @@ public class Theme extends Colors {
         replyUsername = 0x000000;
         replyContent = 0x666666;
         avatarPlaceholder = 0x666666;
+        mentionBackground = 0xBBDDFF;
+        mentionText = 0x445599;
     }
 
     private static final int[] darkGradient = {
@@ -135,6 +143,8 @@ public class Theme extends Colors {
         replyUsername = darkGradient[0xE];
         replyContent = darkGradient[0xB];
         avatarPlaceholder = darkGradient[0x7];
+        mentionBackground = darkSelHighlight;
+        mentionText = 0x88AAFF;
     }
 
     public static void load() {

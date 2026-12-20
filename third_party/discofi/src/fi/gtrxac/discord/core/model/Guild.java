@@ -1,4 +1,4 @@
-package fi.gtrxac.discord.model;
+package fi.gtrxac.discord.core.model;
 
 import cc.nnproject.json.JSONObject;
 import java.io.*;

@@ -57,6 +57,11 @@ public class Settings implements RecordIOImpl {
      * When going to a message sending screen, send the typing indicator to show others that you are typing. 
      */
     public static boolean sendTypingIndicator = true;
+
+    /**
+     * Show the account safety warning when going to a message sending screen in a newly created channel/DM.
+     */
+    public static boolean showSendSafetyWarning = true;
     
     public void readData(DataInputStream dis) throws IOException {
         int numAccounts = dis.readInt();
@@ -94,6 +99,7 @@ public class Settings implements RecordIOImpl {
         use12hTime = dis.readBoolean();
         messageLoadCount = dis.readUnsignedByte();
         sendTypingIndicator = dis.readBoolean();
+        showSendSafetyWarning = dis.readBoolean();
     }
 
     public void writeData(DataOutputStream dos) throws IOException {
@@ -124,6 +130,7 @@ public class Settings implements RecordIOImpl {
         dos.writeBoolean(use12hTime);
         dos.writeByte(messageLoadCount);
         dos.writeBoolean(sendTypingIndicator);
+        dos.writeBoolean(showSendSafetyWarning);
     }
 
     private Settings() {}

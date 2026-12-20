@@ -1,7 +1,7 @@
 package fi.gtrxac.discord;
 
 import cc.nnproject.json.*;
-import fi.gtrxac.discord.model.*;
+import fi.gtrxac.discord.core.model.*;
 import fi.gtrxac.bluewap.ui.*;
 import fi.gtrxac.bluewap.*;
 import java.util.*;
@@ -23,10 +23,19 @@ public class ChatScreen extends ListScreen implements CommandListener {
 
     public static final int PAGE_INDETERMINATE = -1;
 
+    // Tri-state values for hasOlderMessages/hasNewerMessages.
+    public static final int NO = 0;
+    public static final int YES = 1;
+    public static final int UNKNOWN = 2;
+
     public Channel channel;
     private Vector messages;
-    public int page;
     public boolean hasLoaded;
+
+    // Pagination
+    public int page;
+    public int hasOlderMessages;
+    public int hasNewerMessages;
 
     public String messageDraft = "";
     public String editDraft = "";
@@ -131,15 +140,9 @@ public class ChatScreen extends ListScreen implements CommandListener {
                 App.popScreen();
                 break;
             }
-            case CMD_SEND: {
-                sendTypingIndicator();
-                App.disp.setCurrent(new MessageBox(this, messageDraft));
-                break;
-            }
+            case CMD_SEND:
             case CMD_REPLY: {
-                sendTypingIndicator();
-                MessageItem item = (MessageItem) getHighlightedItem();
-                App.pushScreen(new ReplyScreen(channel, item.message, messageDraft));
+                prepareSendMessageScreen(c.getPriority());
                 break;
             }
             case CMD_EDIT: {
@@ -173,6 +176,79 @@ public class ChatScreen extends ListScreen implements CommandListener {
         }
     }
 
+    /**
+     * Show safety warning confirmation before sending a message if the channel has a short message
+     * history.
+     * This is to avoid account restrictions which the Discord anti-spam may give out if you try
+     * to send messages through a third-party client in a new channel/conversation.
+     * 
+     * If the message history is long or the user accepts the warning,
+     * show the relevant message sending screen.
+     */
+    private void prepareSendMessageScreen(int commandId) {
+        if (Settings.showSendSafetyWarning &&
+            messages.size() < Settings.messageLoadCount &&
+            hasOlderMessages == NO) {
+
+            App.pushScreen(new SafetyWarningDialog(commandId));
+        }
+        else {
+            showSendMessageScreen(commandId);
+        }
+    }
+
+    private void showSendMessageScreen(int commandId) {
+        if (commandId == CMD_SEND) {
+            sendTypingIndicator();
+            App.disp.setCurrent(new MessageBox(this, messageDraft));
+        }
+        else if (commandId == CMD_REPLY) {
+            sendTypingIndicator();
+            MessageItem item = (MessageItem) getHighlightedItem();
+            App.pushScreen(new ReplyScreen(channel, item.message, messageDraft));
+        }
+    }
+
+    private class SafetyWarningDialog extends TitledDialog implements CommandListener {
+        private int commandId;
+        private CheckboxItem dontShowAgainCheckbox;
+
+        private static final int CMD_BACK = 0;
+        private static final int CMD_CONTINUE = 1;
+
+        public SafetyWarningDialog(int commandId) {
+            super("Warning");
+
+            this.commandId = commandId;
+
+            addItem("Sending messages in a new " +
+                (channel instanceof DMChannel ? "conversation" : "channel") +
+                " through a third-party client may result in account restrictions.");
+
+            addItem("To stay safe, only send messages in channels and DMs with a long message history.");
+
+            addItem(dontShowAgainCheckbox = new CheckboxItem("Don't show this again"));
+
+            addCommand(new Command("Back", Command.BACK, CMD_BACK));
+            addCommand(new Command("Continue", Command.OK, CMD_CONTINUE));
+
+            setCommandListener(this);
+        }
+
+        public void commandAction(Command c, Displayable d) {
+            App.popScreen();
+
+            if (c.getPriority() == CMD_CONTINUE) {
+                if (dontShowAgainCheckbox.isChecked()) {
+                    Settings.showSendSafetyWarning = false;
+                    Settings.save();
+                }
+
+                ChatScreen.this.showSendMessageScreen(commandId);
+            }
+        }
+    }
+
     public static volatile long lastSentTypingTime;
 
     private void sendTypingIndicator() {
@@ -190,15 +266,11 @@ public class ChatScreen extends ListScreen implements CommandListener {
     }
 
     private void showDeletePrompt() {
-        Font largerBold = Fonts.get(1, true, false, false);
-
         MessageItem item = (MessageItem) getHighlightedItem();
         String messagePreview = Util.stringToLength(item.message.content, 80);
 
-        Dialog d = new Dialog();
-
-        d.listView.addItem(new StringItem("Delete this message?", largerBold));
-        d.listView.addItem("\"" + messagePreview + "\"");
+        TitledDialog d = new TitledDialog("Delete this message?");
+        d.addItem("\"" + messagePreview + "\"");
 
         d.addCommand(new Command("Yes", Command.OK, CMD_DELETE_PROMPT_YES));
         d.addCommand(new Command("No", Command.BACK, CMD_DELETE_PROMPT_NO));
@@ -226,10 +298,41 @@ public class ChatScreen extends ListScreen implements CommandListener {
         addCommand(sendCommand);
         addCommand(refreshCommand);
 
+        updatePaginationFlags(paginationType, messagesJson.size());
         addMessages(messagesJson, paginationType);
         readdItems();
 
         hasLoaded = true;
+    }
+
+    /**
+     * Update pagination info (whether to show "newer/older messages" buttons) after loading a page
+     * of messages.
+     * 
+     * Discord API does not have a way to tell if there are more messages before/after a loaded
+     * page of messages, so it has to be inferred based on the pagination type, current page number,
+     * and/or whether the loaded message count is exactly the amount that was requested.
+     */
+    private void updatePaginationFlags(String paginationType, int messageCount)  {
+        int isFullPage = (messageCount == Settings.messageLoadCount) ? YES : NO;
+        int isOlderPage = (page != 0) ? YES : NO;
+
+        if ("before".equals(paginationType)) {
+            hasOlderMessages = isFullPage;
+            hasNewerMessages = YES;
+        }
+        else if ("after".equals(paginationType)) {
+            hasOlderMessages = YES;
+            hasNewerMessages = (page != PAGE_INDETERMINATE) ? isOlderPage : isFullPage;
+        }
+        else if ("around".equals(paginationType)) {
+            hasOlderMessages = UNKNOWN;
+            hasNewerMessages = UNKNOWN;
+        }
+        else {
+            hasOlderMessages = isFullPage;
+            hasNewerMessages = NO;
+        }
     }
 
     private void addMessages(JSONArray messagesJson, String paginationType) {
@@ -263,13 +366,13 @@ public class ChatScreen extends ListScreen implements CommandListener {
     public void readdItems() {
         Vector newItems = new Vector();
 
-        if (messages.size() >= Settings.messageLoadCount || page == PAGE_INDETERMINATE) {
+        if (hasOlderMessages != NO) {
             newItems.addElement(olderMessagesButton);
         }
 
         addMessageItems(newItems);
 
-        if (page > 0 || page == PAGE_INDETERMINATE) {
+        if (hasNewerMessages != NO) {
             newItems.addElement(newerMessagesButton);
         }
         else if (newItems.size() > 0) {

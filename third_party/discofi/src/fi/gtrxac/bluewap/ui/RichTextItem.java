@@ -5,10 +5,24 @@ import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Font;
 import fi.gtrxac.bluewap.*;
 
+/**
+ * An item that lays out and renders RichTextParts (similar to HTML spans, and
+ * they can each have different font styles or even entirely custom rendering
+ * code, e.g. inline images).
+ * 
+ * Add parts manually using addStringPart() (calculates word wrap) or addPart()
+ * (for non-string parts).
+ * 
+ * This class does not handle HTML/Markdown/etc. parsing.
+ */
 public class RichTextItem extends Item {
     private Vector parts;
     private RichTextPart[] calculatedParts;
     private int align;
+
+    public RichTextItem() {
+        this(Graphics.TOP | Graphics.LEFT);
+    }
 
     public RichTextItem(int align) {
         super(false);
@@ -24,12 +38,14 @@ public class RichTextItem extends Item {
                 needRecalc();
             }
             else {
+                calculatedParts[i].draw(g, highlighted);
+
                 // debug - draw part borders:
+
+                // int lastColor = g.getColor();
                 // g.setColor(0xFF0000);
                 // g.drawRect(calculatedParts[i].x, calculatedParts[i].y, calculatedParts[i].width, calculatedParts[i].height);
-                // g.setColor(0x111111);
-
-                calculatedParts[i].draw(g, highlighted);
+                // g.setColor(lastColor);
             }
         }
     }
@@ -168,16 +184,21 @@ public class RichTextItem extends Item {
         height = y + currLineHeight;
     }
 
+    /**
+     * Add a part to this item. For string parts, addStringPart should be used
+     * instead of addPart.
+     */
     public void addPart(RichTextPart part) {
-        if (part instanceof RichTextStringPart) {
-            RichTextStringPart strPart = (RichTextStringPart) part;
-            addStringPart(strPart.getText(), strPart.getFont());
-        } else {
-            parts.addElement(part);
-            needRecalc();
-        }
+        parts.addElement(part);
+        needRecalc();
     }
 
+    /**
+     * Add a string part to this item. As this method calculates word
+     * boundaries, the text argument should be as long as possible, i.e. avoid
+     * calling this method multiple times for consecutive string parts that have
+     * the same formatting.
+     */
     public void addStringPart(String text, Font font) {
         if (text == null || text.length() == 0) return;
         
@@ -206,5 +227,13 @@ public class RichTextItem extends Item {
             parts.addElement(newPart);
         }
         needRecalc();
+    }
+
+    public void printParts() {
+        for (int i = 0; i < parts.size(); i++) {
+            RichTextPart part = (RichTextPart) parts.elementAt(i);
+
+            System.out.println(i + ": " + part.toString());
+        }
     }
 }

@@ -18,12 +18,10 @@ public class FailedToLoadItem extends Item {
         int align = Graphics.HCENTER | Graphics.TOP;
 
         titleItem = new StringItem(
-            "Failed to load data",
-            Fonts.bold, align);
+            "Failed to load data", null, align);
 
         descItem = new StringItem(
-            "Check your connection and login details, then refresh to try again.",
-            Fonts.plain, align);
+            "Check your connection and login details, then refresh to try again.", null, align);
     }
 
     public void draw(Graphics g, ListScreen screen, int width, boolean highlighted) {
@@ -41,6 +39,7 @@ public class FailedToLoadItem extends Item {
         int cappedWidth = Math.min(width, Fonts.height*14);
         offsetX = (width - cappedWidth)/2;
 
+        titleItem.setFont(Fonts.bold);
         titleItem.recalc(cappedWidth);
         descItem.recalc(cappedWidth);
 

@@ -4,7 +4,7 @@ import java.util.*;
 import fi.gtrxac.bluewap.ui.*;
 import fi.gtrxac.bluewap.http.*;
 import fi.gtrxac.bluewap.*;
-import fi.gtrxac.discord.model.*;
+import fi.gtrxac.discord.core.model.*;
 import cc.nnproject.json.*;
 import javax.microedition.lcdui.Image;
 import fi.gtrxac.discord.util.*;
@@ -317,7 +317,9 @@ public class HTTPThread extends Thread {
     private void groupChannelsIntoCategories(Vector channels, Vector categories) {
         for (int i = 0; i < channels.size(); i++) {
             JSONObject channelJson = (JSONObject) channels.elementAt(i);
-            long parentID = Long.parseLong(channelJson.getString("parent_id", null));
+
+            String parentIDString = channelJson.getString("parent_id", null);
+            long parentID = (parentIDString != null) ? Long.parseLong(parentIDString) : 0;
 
             // Fallback to default (topmost) category
             ChannelCategory parentCategory = (ChannelCategory) categories.elementAt(0);
