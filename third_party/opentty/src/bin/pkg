@@ -152,19 +152,15 @@ if arg[1] == "install" then
                 graphics.addCommand(form, stopCmd)
 
                 local function refresh_log()
-                    -- Keep the visible item small: devices choke on a Form item
-                    -- that grows without bound. The full log stays in the
-                    -- terminal (print) and in state.lines.
-                    local first = #state.lines - 9
-                    if first < 1 then first = 1 end
-                    local visible = {}
-                    for i = first, #state.lines do visible[#visible + 1] = state.lines[i] end
-                    pcall(graphics.SetText, log, table.concat(visible, "\n"))
+                    -- Only the last lines stay visible: devices choke on a Form
+                    -- item that grows without bound. The full log is in the
+                    -- terminal (print).
+                    pcall(graphics.SetText, log, table.concat(state.lines, "\n"))
                 end
 
                 local function note(message)
                     state.lines[#state.lines + 1] = message
-                    if #state.lines > 200 then table.remove(state.lines, 1) end
+                    if #state.lines > 10 then table.remove(state.lines, 1) end
                     print(message)
                     refresh_log()
                 end
