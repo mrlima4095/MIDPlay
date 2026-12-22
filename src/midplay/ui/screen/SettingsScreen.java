@@ -36,6 +36,7 @@ public final class SettingsScreen extends BaseForm {
   private ChoiceGroup youtubeRegionGroup;
   private TextField downloadPathField;
   private TextField proxyField;
+  private TextField listPageSizeField;
   private int autoUpdateIndex;
   private int saveLastSessionIndex;
   private int mpgramAutoLoginIndex;
@@ -65,6 +66,7 @@ public final class SettingsScreen extends BaseForm {
   private String currentDownloadPath;
   private int currentColorIndex;
   private String currentYoutubeRegion;
+  private int currentListPageSize;
 
   public SettingsScreen(Navigator navigator, Listener listener) {
     super(Lang.tr(Configuration.MENU_SETTINGS), navigator);
@@ -134,6 +136,10 @@ public final class SettingsScreen extends BaseForm {
     }
     String pathValue = downloadPathField.getString().trim();
     if (!currentDownloadPath.equals(pathValue)) {
+      return true;
+    }
+    int pageSizeValue = parseListPageSize();
+    if (currentListPageSize != pageSizeValue) {
       return true;
     }
     if (!savedProxy.equals(proxyField.getString().trim())) {
@@ -242,6 +248,14 @@ public final class SettingsScreen extends BaseForm {
             TextField.URL);
     append(downloadPathField);
 
+    listPageSizeField =
+        new TextField(
+            Lang.tr("settings.list_page_size"),
+            String.valueOf(settingsManager.getListPageSize()),
+            4,
+            TextField.NUMERIC);
+    append(listPageSizeField);
+
     // Also used by Wattpad; keeping one field avoids conflicting proxy URLs.
     proxyField =
         new TextField(
@@ -290,6 +304,7 @@ public final class SettingsScreen extends BaseForm {
     currentProxyHttpsLinks = settingsManager.getCurrentProxyHttpsLinks();
     currentPlayerMethod = settingsManager.getCurrentPlayerMethod();
     currentDownloadPath = settingsManager.getCurrentDownloadPath();
+    currentListPageSize = settingsManager.getListPageSize();
     currentColorIndex = settingsManager.getSavedColorIndex();
     selectChoice(languageGroup, availableLanguages, currentLanguage);
     selectChoice(themeModeGroup, Configuration.ALL_THEME_MODES, currentThemeMode);
@@ -327,6 +342,7 @@ public final class SettingsScreen extends BaseForm {
           blackberryWifiIndex, currentBlackberryWifi == Configuration.BLACKBERRY_WIFI_ON);
     }
     downloadPathField.setString(currentDownloadPath);
+    listPageSizeField.setString(String.valueOf(currentListPageSize));
     proxyField.setString(savedProxy);
 
     currentYoutubeRegion = settingsManager.getYoutubeRegion();
@@ -357,6 +373,15 @@ public final class SettingsScreen extends BaseForm {
       return Configuration.DEFAULT_YOUTUBE_REGION;
     }
     return Configuration.YOUTUBE_REGION_CODES[index];
+  }
+
+  private int parseListPageSize() {
+    try {
+      int v = Integer.parseInt(listPageSizeField.getString().trim());
+      return v < 0 ? 0 : v;
+    } catch (Exception e) {
+      return currentListPageSize;
+    }
   }
 
   private void saveSettings() {
@@ -485,6 +510,11 @@ public final class SettingsScreen extends BaseForm {
       if (!currentDownloadPath.equals(selectedDownloadPath)) {
         hasChanges = true;
         settingsManager.saveDownloadPath(selectedDownloadPath);
+      }
+      int selectedListPageSize = parseListPageSize();
+      if (currentListPageSize != selectedListPageSize) {
+        hasChanges = true;
+        settingsManager.saveListPageSize(selectedListPageSize);
       }
       String selectedProxy = proxyField.getString().trim();
       if (!savedProxy.equals(selectedProxy)) {

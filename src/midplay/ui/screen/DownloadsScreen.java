@@ -11,6 +11,7 @@ import midplay.model.Track;
 import midplay.model.Tracks;
 import midplay.store.Configuration;
 import midplay.store.DownloadManager;
+import midplay.store.SettingsManager;
 import midplay.ui.BaseList;
 import midplay.ui.Commands;
 import midplay.ui.ListReorder;
@@ -26,6 +27,11 @@ public final class DownloadsScreen extends BaseList {
   private String searchQuery = "";
   private boolean loadFailed;
   private int loadKey = 0;
+  private int page = 0;
+  private Track[] pageTracks = new Track[0];
+  private int pageStart = 0;
+  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 11);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 12);
   private final Command selectMultipleCommand =
       new Command(Lang.tr("action.select"), Command.SCREEN, 1);
   private final Command lyricsCommand = Commands.playerLyrics();
@@ -54,6 +60,8 @@ public final class DownloadsScreen extends BaseList {
     addCommand(reorderCommand);
     addCommand(searchCommand);
     addCommand(clearSearchCommand);
+    addCommand(prevPageCommand);
+    addCommand(nextPageCommand);
     populateItems();
   }
 
@@ -113,15 +121,49 @@ public final class DownloadsScreen extends BaseList {
 
   private void renderList(int restoreIndex) {
     applySearch();
+    applyPagination();
     this.deleteAll();
     populateTrackItems();
     if (loadFailed) {
       this.append(Lang.tr("status.error"), null);
     }
     Utils.clampAndSelect(this, restoreIndex);
-    setTitle(
-        Lang.tr("menu.downloads")
-            + (searchQuery.length() > 0 ? "  [" + searchQuery + "]" : ""));
+    updateTitle();
+  }
+
+  private void applyPagination() {
+    int pageSize = reorderMode ? 0 : SettingsManager.getInstance().getListPageSize();
+    int total = tracks == null ? 0 : tracks.length;
+    if (pageSize <= 0 || total <= pageSize) {
+      page = 0;
+      pageStart = 0;
+      pageTracks = tracks == null ? new Track[0] : tracks;
+      return;
+    }
+    int maxPage = (total - 1) / pageSize;
+    if (page < 0) page = 0;
+    if (page > maxPage) page = maxPage;
+    pageStart = page * pageSize;
+    int end = pageStart + pageSize;
+    if (end > total) end = total;
+    pageTracks = new Track[end - pageStart];
+    for (int i = pageStart; i < end; i++) {
+      pageTracks[i - pageStart] = tracks[i];
+    }
+  }
+
+  private void updateTitle() {
+    String t = Lang.tr("menu.downloads");
+    if (searchQuery.length() > 0) {
+      t = t + "  [" + searchQuery + "]";
+    }
+    int pageSize = reorderMode ? 0 : SettingsManager.getInstance().getListPageSize();
+    int total = tracks == null ? 0 : tracks.length;
+    if (pageSize > 0 && total > pageSize) {
+      int maxPage = (total - 1) / pageSize;
+      t = t + " " + (page + 1) + "/" + (maxPage + 1);
+    }
+    setTitle(t);
   }
 
   private void applySearch() {
@@ -157,6 +199,7 @@ public final class DownloadsScreen extends BaseList {
             if (command == Commands.ok()) {
               String value = box.getString();
               searchQuery = value == null ? "" : value.trim();
+              page = 0;
               navigator.back();
               renderList(0);
             } else if (command == Commands.cancel()) {
@@ -174,6 +217,7 @@ public final class DownloadsScreen extends BaseList {
   public void commandAction(Command c, Displayable d) {
     if (!reorderMode && c == Commands.back() && searchQuery.length() > 0) {
       searchQuery = "";
+      page = 0;
       renderList(0);
       return;
     }
@@ -186,7 +230,7 @@ public final class DownloadsScreen extends BaseList {
       return;
     }
     int index = getSelectedIndex();
-    if (!isValidSelection(index, tracks.length)) {
+    if (!isValidSelection(index, pageTracks.length)) {
       return;
     }
     playFrom(index);
@@ -203,12 +247,12 @@ public final class DownloadsScreen extends BaseList {
     }
     int selected = getSelectedIndex();
     if (c == Commands.downloadPlay()) {
-      if (isValidSelection(selected, tracks.length)) {
+      if (isValidSelection(selected, pageTracks.length)) {
         playFrom(selected);
       }
     } else if (c == Commands.downloadDelete()) {
-      if (isValidSelection(selected, tracks.length)) {
-        deleteSelected(selected);
+      if (isValidSelection(selected, pageTracks.length)) {
+        deleteSelected(pageStart + selected);
       }
     } else if (c == Commands.downloadDeleteAll()) {
       confirmClearAll();
@@ -217,8 +261,8 @@ public final class DownloadsScreen extends BaseList {
     } else if (c == Commands.downloadLink()) {
       navigator.forward(new LocalFileLinkScreen(navigator));
     } else if (c == lyricsCommand) {
-      if (isValidSelection(selected, tracks.length)) {
-        LyricsScreen.open(navigator, tracks[selected]);
+      if (isValidSelection(selected, pageTracks.length)) {
+        LyricsScreen.open(navigator, pageTracks[selected]);
       }
     } else if (c == selectMultipleCommand) {
       navigator.forward(
@@ -234,9 +278,29 @@ public final class DownloadsScreen extends BaseList {
     } else if (c == clearSearchCommand) {
       if (searchQuery.length() > 0) {
         searchQuery = "";
+        page = 0;
         renderList(0);
       }
+    } else if (c == nextPageCommand) {
+      changePage(1);
+    } else if (c == prevPageCommand) {
+      changePage(-1);
     }
+  }
+
+  private void changePage(int delta) {
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = tracks == null ? 0 : tracks.length;
+    if (pageSize <= 0 || total <= pageSize) {
+      return;
+    }
+    int maxPage = (total - 1) / pageSize;
+    int next = page + delta;
+    if (next < 0 || next > maxPage) {
+      return;
+    }
+    page = next;
+    renderList(0);
   }
 
   private void startReorder() {
@@ -248,6 +312,9 @@ public final class DownloadsScreen extends BaseList {
     reorderPick = -1;
     reorderTracks = new Track[tracks.length];
     System.arraycopy(tracks, 0, reorderTracks, 0, tracks.length);
+    // show all items while reordering
+    page = 0;
+    renderList(0);
     removeCommand(Commands.downloadPlay());
     removeCommand(Commands.downloadDelete());
     removeCommand(Commands.downloadDeleteAll());
@@ -259,6 +326,8 @@ public final class DownloadsScreen extends BaseList {
     removeCommand(reorderCommand);
     removeCommand(searchCommand);
     removeCommand(clearSearchCommand);
+    removeCommand(nextPageCommand);
+    removeCommand(prevPageCommand);
     removeCommand(Commands.back());
     removeCommand(Commands.playerNowPlaying());
     addCommand(Commands.formSave());
@@ -318,6 +387,8 @@ public final class DownloadsScreen extends BaseList {
     addCommand(reorderCommand);
     addCommand(searchCommand);
     addCommand(clearSearchCommand);
+    addCommand(prevPageCommand);
+    addCommand(nextPageCommand);
     addCommand(Commands.back());
     addCommand(Commands.playerNowPlaying());
   }
@@ -326,7 +397,7 @@ public final class DownloadsScreen extends BaseList {
     Tracks all = new Tracks();
     all.setTracks(tracks);
     PlayerNavHelper.playTrackFromList(
-        Lang.tr("menu.downloads"), all, index, 0L, navigator);
+        Lang.tr("menu.downloads"), all, pageStart + index, 0L, navigator);
   }
 
   private void deleteSelected(final int index) {
@@ -367,18 +438,18 @@ public final class DownloadsScreen extends BaseList {
   }
 
   private void populateTrackItems() {
-    if (tracks == null) {
-      tracks = new Track[0];
+    if (pageTracks == null) {
+      pageTracks = new Track[0];
     }
-    if (tracks.length == 0) {
+    if (pageTracks.length == 0) {
       this.append(
           Lang.tr(searchQuery.length() == 0 ? "status.no_data" : "download.no_results"), null);
       return;
     }
-    String[] artUrls = new String[tracks.length];
-    for (int i = 0; i < tracks.length; i++) {
-      this.append(buildTrackLabel(tracks[i]), Configuration.musicIcon);
-      artUrls[i] = Utils.withArtType(tracks[i].getImageUrl(), 1);
+    String[] artUrls = new String[pageTracks.length];
+    for (int i = 0; i < pageTracks.length; i++) {
+      this.append(buildTrackLabel(pageTracks[i]), Configuration.musicIcon);
+      artUrls[i] = Utils.withArtType(pageTracks[i].getImageUrl(), 1);
     }
     loadArt(artUrls);
   }

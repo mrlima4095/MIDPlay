@@ -369,6 +369,7 @@
       "pass_url": "Pass URL"
     },
     "download_path": "Download Path",
+    "list_page_size": "Items per page (0 = unlimited)",
     "error": {
       "save_failed": "Failed to save settings",
       "save_theme": "Error saving theme: {0}",
@@ -404,6 +405,10 @@
     "no_data": "No data available!",
     "no_updates": "No updates available. You have the latest version",
     "update_available": "New version available. Update now?"
+  },
+  "page": {
+    "next": "Next page",
+    "prev": "Previous page"
   },
   "time": {
     "error": {

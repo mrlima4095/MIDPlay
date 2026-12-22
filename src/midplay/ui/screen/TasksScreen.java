@@ -13,6 +13,7 @@ import javax.microedition.lcdui.TextBox;
 import javax.microedition.lcdui.TextField;
 import midplay.store.TasksManager;
 import midplay.store.TasksManager.Task;
+import midplay.store.SettingsManager;
 import midplay.ui.Commands;
 import midplay.ui.Navigator;
 import midplay.ui.TaskPrompts;
@@ -38,8 +39,12 @@ public final class TasksScreen extends List implements CommandListener {
   private final Command clearSearchCommand;
   private final Command selectCommand;
   private Task[] tasks;
+  private Task[] pageTasks = new Task[0];
   private int filter = FILTER_ALL;
   private String searchQuery = "";
+  private int page = 0;
+  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 13);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 14);
 
   public TasksScreen(Navigator navigator) {
     super(Lang.tr("task.title"), List.IMPLICIT);
@@ -62,6 +67,8 @@ public final class TasksScreen extends List implements CommandListener {
     addCommand(searchCommand);
     addCommand(clearSearchCommand);
     addCommand(selectCommand);
+    addCommand(prevPageCommand);
+    addCommand(nextPageCommand);
     addCommand(Commands.back());
     addCommand(Commands.playerNowPlaying());
     setCommandListener(this);
@@ -100,9 +107,14 @@ public final class TasksScreen extends List implements CommandListener {
         searchTasks();
       } else if (command == clearSearchCommand) {
         searchQuery = "";
+        page = 0;
         refresh();
       } else if (command == selectCommand) {
         selectMultiple();
+      } else if (command == nextPageCommand) {
+        changePage(1);
+      } else if (command == prevPageCommand) {
+        changePage(-1);
       }
     } catch (Exception e) {
       navigator.showAlert(e.toString(), AlertType.ERROR);
@@ -127,12 +139,55 @@ public final class TasksScreen extends List implements CommandListener {
     tasks = new Task[visible.size()];
     for (int i = 0; i < tasks.length; i++) {
       tasks[i] = (Task) visible.elementAt(i);
-      append(label(tasks[i]), null);
     }
-    if (tasks.length == 0) {
+    applyPagination();
+    for (int i = 0; i < pageTasks.length; i++) {
+      append(label(pageTasks[i]), null);
+    }
+    if (pageTasks.length == 0) {
       append(Lang.tr(searchQuery.length() == 0 && filter == FILTER_ALL ? "task.empty" : "task.no_results"), null);
     }
-    setTitle(Lang.tr("task.title") + "  " + pending + "/" + all.length);
+    updateTitle(pending, all.length);
+  }
+
+  private void applyPagination() {
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = tasks == null ? 0 : tasks.length;
+    if (pageSize <= 0 || total <= pageSize) {
+      page = 0;
+      pageTasks = tasks == null ? new Task[0] : tasks;
+      return;
+    }
+    int maxPage = (total - 1) / pageSize;
+    if (page < 0) page = 0;
+    if (page > maxPage) page = maxPage;
+    int start = page * pageSize;
+    int end = start + pageSize;
+    if (end > total) end = total;
+    pageTasks = new Task[end - start];
+    for (int i = start; i < end; i++) pageTasks[i - start] = tasks[i];
+  }
+
+  private void updateTitle(int pending, int totalAll) {
+    String t = Lang.tr("task.title") + "  " + pending + "/" + totalAll;
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = tasks == null ? 0 : tasks.length;
+    if (pageSize > 0 && total > pageSize) {
+      int maxPage = (total - 1) / pageSize;
+      t = t + " " + (page + 1) + "/" + (maxPage + 1);
+    }
+    setTitle(t);
+  }
+
+  private void changePage(int delta) {
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = tasks == null ? 0 : tasks.length;
+    if (pageSize <= 0 || total <= pageSize) return;
+    int maxPage = (total - 1) / pageSize;
+    int next = page + delta;
+    if (next < 0 || next > maxPage) return;
+    page = next;
+    refresh();
   }
 
   private String label(Task task) {
@@ -255,7 +310,7 @@ public final class TasksScreen extends List implements CommandListener {
 
   private Task selected() {
     int index = getSelectedIndex();
-    return tasks != null && index >= 0 && index < tasks.length ? tasks[index] : null;
+    return pageTasks != null && index >= 0 && index < pageTasks.length ? pageTasks[index] : null;
   }
 
   private void selectMultiple() {

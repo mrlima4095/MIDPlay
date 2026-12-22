@@ -146,6 +146,7 @@ public class Configuration {
   public static final int ECONOMY_MODE_ON = 1;
 
   public static final int DEFAULT_WATTPAD_PAGE_CHARS = 2000;
+  public static final int DEFAULT_LIST_PAGE_SIZE = 0;
   public static final int WATTPAD_PAGE_CHARS_MIN = 500;
   public static final int WATTPAD_PAGE_CHARS_MAX = 20000;
 

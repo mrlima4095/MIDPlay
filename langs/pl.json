@@ -280,6 +280,7 @@
       "pass_url": "Przekaż URL"
     },
     "download_path": "Ścieżka pobierania",
+    "list_page_size": "Elementów na stronę (0 = bez limitu)",
     "error": {
       "save_failed": "Nie udało się załadować ustawień",
       "save_theme": "Błąd zapisywania motywu: {0}",
@@ -317,6 +318,10 @@
     "no_data": "Brak danych!",
     "no_updates": "Brak nowych aktualizacji. Masz najnowszą wersję",
     "update_available": "Dostępna jest nowa wersja. Zaktualizować?"
+  },
+  "page": {
+    "next": "Następna strona",
+    "prev": "Poprzednia strona"
   },
   "time": {
     "error": {

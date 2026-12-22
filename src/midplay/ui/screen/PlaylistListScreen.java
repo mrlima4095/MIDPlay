@@ -11,6 +11,7 @@ import midplay.net.JsonOperation;
 import midplay.store.Configuration;
 import midplay.store.FavoritesManager;
 import midplay.store.RecentManager;
+import midplay.store.SettingsManager;
 import midplay.ui.BaseList;
 import midplay.ui.Commands;
 import midplay.ui.FavoritesActions;
@@ -26,6 +27,10 @@ public final class PlaylistListScreen extends BaseList {
   private final String keyword;
   private final String searchType;
   private int loadMoreIndex = -1;
+  private int localPage = 0;
+  private final String baseTitle;
+  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 10);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 11);
 
   public PlaylistListScreen(String title, Playlists items, Navigator navigator) {
     this(title, items, navigator, null, null);
@@ -38,31 +43,66 @@ public final class PlaylistListScreen extends BaseList {
     this.favoritesManager = FavoritesManager.getInstance();
     this.keyword = keyword;
     this.searchType = searchType;
+    this.baseTitle = title;
     addCommand(Commands.playlistAdd());
     addCommand(Commands.addAllToQueue());
     addCommand(Commands.details());
+    addCommand(prevPageCommand);
+    addCommand(nextPageCommand);
     populateItems();
   }
 
   protected void populateItems() {
     loadMoreIndex = -1;
     Playlist[] playlists = items.getPlaylists();
-    for (int i = 0; i < playlists.length; i++) {
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = playlists == null ? 0 : playlists.length;
+    int start = 0;
+    int end = total;
+    if (pageSize > 0 && total > pageSize) {
+      int maxPage = (total - 1) / pageSize;
+      if (localPage < 0) localPage = 0;
+      if (localPage > maxPage) localPage = maxPage;
+      start = localPage * pageSize;
+      end = start + pageSize;
+      if (end > total) end = total;
+    } else {
+      localPage = 0;
+    }
+    for (int i = start; i < end; i++) {
       this.append(playlists[i].getDisplayTitle(), Configuration.folderIcon);
     }
-    addLoadMoreIfNeeded();
-    loadPlaylistArt();
+    // show load more only on last local page
+    if (pageSize <= 0 || total <= pageSize || end >= total) {
+      addLoadMoreIfNeeded();
+    }
+    loadPlaylistArt(start, end);
+    updateTitle();
+  }
+
+  private void updateTitle() {
+    String t = baseTitle == null ? getTitle() : baseTitle;
+    Playlist[] playlists = items == null ? null : items.getPlaylists();
+    int total = playlists == null ? 0 : playlists.length;
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    if (pageSize > 0 && total > pageSize) {
+      int maxPage = (total - 1) / pageSize;
+      t = t + " " + (localPage + 1) + "/" + (maxPage + 1);
+    }
+    setTitle(t);
   }
 
   protected int badgeAt(int row) {
     return BADGE_FOLDER;
   }
 
-  private void loadPlaylistArt() {
+  private void loadPlaylistArt(int start, int end) {
     Playlist[] playlists = items.getPlaylists();
-    String[] artUrls = new String[playlists.length];
-    for (int i = 0; i < playlists.length; i++) {
-      artUrls[i] = Utils.withArtType(playlists[i].getImageUrl(), 0);
+    int count = end - start;
+    if (count < 0) count = 0;
+    String[] artUrls = new String[count];
+    for (int i = 0; i < count; i++) {
+      artUrls[i] = Utils.withArtType(playlists[start + i].getImageUrl(), 0);
     }
     loadArt(artUrls);
   }
@@ -73,14 +113,23 @@ public final class PlaylistListScreen extends BaseList {
       loadMore();
       return;
     }
-    if (!isValidSelection(selectedIndex, items.getPlaylists().length)) {
+    int actual = toActualIndex(selectedIndex);
+    if (actual < 0 || !isValidSelection(actual, items.getPlaylists().length)) {
       return;
     }
-    final Playlist selectedPlaylist = items.getPlaylists()[selectedIndex];
+    final Playlist selectedPlaylist = items.getPlaylists()[actual];
     RecentManager.getInstance().recordFolder(selectedPlaylist);
     navigator.showLoadingAlert(Lang.tr("status.loading"));
     PlayerNavHelper.loadRemotePlaylistTracks(
         navigator, selectedPlaylist.getKey(), selectedPlaylist.getName());
+  }
+
+  private int toActualIndex(int selectedIndex) {
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = items == null || items.getPlaylists() == null ? 0 : items.getPlaylists().length;
+    int start = 0;
+    if (pageSize > 0 && total > pageSize) start = localPage * pageSize;
+    return start + selectedIndex;
   }
 
   protected void handleCommand(Command c, Displayable d) {
@@ -90,16 +139,34 @@ public final class PlaylistListScreen extends BaseList {
       addAllToQueue();
     } else if (c == Commands.details()) {
       showPlaylistDetails();
+    } else if (c == nextPageCommand) {
+      changePage(1);
+    } else if (c == prevPageCommand) {
+      changePage(-1);
     }
+  }
+
+  private void changePage(int delta) {
+    Playlist[] playlists = items == null ? null : items.getPlaylists();
+    int total = playlists == null ? 0 : playlists.length;
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    if (pageSize <= 0 || total <= pageSize) return;
+    int maxPage = (total - 1) / pageSize;
+    int next = localPage + delta;
+    if (next < 0 || next > maxPage) return;
+    localPage = next;
+    this.deleteAll();
+    populateItems();
   }
 
   private void addAllToQueue() {
     int selectedIndex = getSelectedIndex();
+    int actual = toActualIndex(selectedIndex);
     if (isLoadMoreItem(selectedIndex)
-        || !isValidSelection(selectedIndex, items.getPlaylists().length)) {
+        || actual < 0 || !isValidSelection(actual, items.getPlaylists().length)) {
       return;
     }
-    final Playlist selectedPlaylist = items.getPlaylists()[selectedIndex];
+    final Playlist selectedPlaylist = items.getPlaylists()[actual];
     navigator.showLoadingAlert(Lang.tr("status.loading"));
     PlayerNavHelper.loadRemotePlaylistToQueue(
         navigator, selectedPlaylist.getKey(), selectedPlaylist.getName());
@@ -170,22 +237,24 @@ public final class PlaylistListScreen extends BaseList {
 
   private void addToFavorites() {
     int selectedIndex = getSelectedIndex();
+    int actual = toActualIndex(selectedIndex);
     if (isLoadMoreItem(selectedIndex)
-        || !isValidSelection(selectedIndex, items.getPlaylists().length)) {
+        || actual < 0 || !isValidSelection(actual, items.getPlaylists().length)) {
       return;
     }
-    Playlist selectedPlaylist = items.getPlaylists()[selectedIndex];
+    Playlist selectedPlaylist = items.getPlaylists()[actual];
     FavoritesActions.showAddPlaylistResult(
         navigator, favoritesManager.addPlaylist(selectedPlaylist));
   }
 
   private void showPlaylistDetails() {
     int selectedIndex = getSelectedIndex();
+    int actual = toActualIndex(selectedIndex);
     if (isLoadMoreItem(selectedIndex)
-        || !isValidSelection(selectedIndex, items.getPlaylists().length)) {
+        || actual < 0 || !isValidSelection(actual, items.getPlaylists().length)) {
       return;
     }
-    Playlist selectedPlaylist = items.getPlaylists()[selectedIndex];
+    Playlist selectedPlaylist = items.getPlaylists()[actual];
     PlaylistDetailScreen detailScreen = new PlaylistDetailScreen(selectedPlaylist, navigator);
     navigator.forward(detailScreen);
   }

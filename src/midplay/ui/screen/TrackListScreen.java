@@ -12,6 +12,7 @@ import midplay.model.Tracks;
 import midplay.player.PlayerScreen;
 import midplay.store.Configuration;
 import midplay.store.FavoritesManager;
+import midplay.store.SettingsManager;
 import midplay.ui.BaseList;
 import midplay.ui.Commands;
 import midplay.ui.DownloadActions;
@@ -36,6 +37,11 @@ public class TrackListScreen extends BaseList {
   private boolean reorderMode;
   private int reorderPick = -1;
   private Track[] reorderTracks;
+  private int page = 0;
+  private Track[] pageTracks = new Track[0];
+  private int[] pageIndices = new int[0];
+  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 10);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 11);
 
   public TrackListScreen(String title, Tracks items, Navigator navigator) {
     this(title, items, navigator, null);
@@ -57,6 +63,8 @@ public class TrackListScreen extends BaseList {
       addCommand(reorderTracksCommand);
     }
     addCommand(selectMultipleCommand);
+    addCommand(prevPageCommand);
+    addCommand(nextPageCommand);
     populateItems();
   }
 
@@ -64,14 +72,56 @@ public class TrackListScreen extends BaseList {
     tracks = items.getTracks();
     nowPlayingIndex = findNowPlayingIndex();
     recomputeRowTexts();
-    for (int i = 0; i < tracks.length; i++) {
-      this.append(rowTexts[i], Configuration.musicIcon);
+    applyPagination();
+    renderPage();
+  }
+
+  private void applyPagination() {
+    int total = tracks == null ? 0 : tracks.length;
+    int pageSize = reorderMode ? 0 : SettingsManager.getInstance().getListPageSize();
+    if (pageSize <= 0 || total <= pageSize) {
+      page = 0;
+      pageTracks = tracks == null ? new Track[0] : tracks;
+      pageIndices = new int[pageTracks.length];
+      for (int i = 0; i < pageIndices.length; i++) pageIndices[i] = i;
+      return;
     }
-    String[] artUrls = new String[tracks.length];
-    for (int i = 0; i < tracks.length; i++) {
-      artUrls[i] = Utils.withArtType(tracks[i].getImageUrl(), 1);
+    int maxPage = (total - 1) / pageSize;
+    if (page < 0) page = 0;
+    if (page > maxPage) page = maxPage;
+    int start = page * pageSize;
+    int end = start + pageSize;
+    if (end > total) end = total;
+    pageTracks = new Track[end - start];
+    pageIndices = new int[end - start];
+    for (int i = start; i < end; i++) {
+      pageTracks[i - start] = tracks[i];
+      pageIndices[i - start] = i;
+    }
+  }
+
+  private void renderPage() {
+    this.deleteAll();
+    if (pageTracks == null) pageTracks = new Track[0];
+    String[] artUrls = new String[pageTracks.length];
+    for (int i = 0; i < pageTracks.length; i++) {
+      int idx = pageIndices[i];
+      this.append(rowTexts[idx], Configuration.musicIcon);
+      artUrls[i] = Utils.withArtType(pageTracks[i].getImageUrl(), 1);
     }
     loadArt(artUrls);
+    updateTitle();
+  }
+
+  private void updateTitle() {
+    String t = title == null ? "" : title;
+    int total = tracks == null ? 0 : tracks.length;
+    int pageSize = reorderMode ? 0 : SettingsManager.getInstance().getListPageSize();
+    if (pageSize > 0 && total > pageSize) {
+      int maxPage = (total - 1) / pageSize;
+      t = t + " " + (page + 1) + "/" + (maxPage + 1);
+    }
+    setTitle(t);
   }
 
   protected int badgeAt(int row) {
@@ -133,10 +183,10 @@ public class TrackListScreen extends BaseList {
       return;
     }
     int index = getSelectedIndex();
-    if (!isValidSelection(index, tracks.length)) {
+    if (!isValidSelection(index, pageTracks.length)) {
       return;
     }
-    PlayerNavHelper.playTrackFromList(title, items, index, 0L, navigator);
+    PlayerNavHelper.playTrackFromList(title, items, pageIndices[index], 0L, navigator);
   }
 
   protected void handleCommand(Command c, Displayable d) {
@@ -161,7 +211,23 @@ public class TrackListScreen extends BaseList {
       int source = playlist != null && playlist.isCustom()
           ? MultiTrackSelectScreen.SOURCE_PLAYLIST : MultiTrackSelectScreen.SOURCE_TRACKS;
       navigator.forward(new MultiTrackSelectScreen(navigator, title, tracks, source, playlist, this));
+    } else if (c == nextPageCommand) {
+      changePage(1);
+    } else if (c == prevPageCommand) {
+      changePage(-1);
     }
+  }
+
+  private void changePage(int delta) {
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = tracks == null ? 0 : tracks.length;
+    if (pageSize <= 0 || total <= pageSize) return;
+    int maxPage = (total - 1) / pageSize;
+    int next = page + delta;
+    if (next < 0 || next > maxPage) return;
+    page = next;
+    renderPage();
+    Utils.clampAndSelect(this, 0);
   }
 
   private void startReorder() {
@@ -170,6 +236,9 @@ public class TrackListScreen extends BaseList {
     reorderPick = -1;
     reorderTracks = new Track[tracks.length];
     System.arraycopy(tracks, 0, reorderTracks, 0, tracks.length);
+    page = 0;
+    applyPagination();
+    renderPage();
     removeCommand(reorderTracksCommand);
     removeCommand(Commands.playlistRemove());
     removeCommand(Commands.back());
@@ -179,6 +248,8 @@ public class TrackListScreen extends BaseList {
     removeCommand(Commands.download());
     removeCommand(Commands.details());
     removeCommand(selectMultipleCommand);
+    removeCommand(nextPageCommand);
+    removeCommand(prevPageCommand);
     addCommand(Commands.formSave());
     addCommand(Commands.formCancel());
     navigator.showAlert(Lang.tr("settings.reorder.instructions"), AlertType.INFO);
@@ -234,31 +305,33 @@ public class TrackListScreen extends BaseList {
       addCommand(Commands.playlistRemove());
       addCommand(reorderTracksCommand);
     }
+    addCommand(prevPageCommand);
+    addCommand(nextPageCommand);
   }
 
   private void downloadSelected() {
     int selectedIndex = getSelectedIndex();
-    if (!isValidSelection(selectedIndex, tracks.length)) {
+    if (!isValidSelection(selectedIndex, pageTracks.length)) {
       return;
     }
-    DownloadActions.downloadTrack(navigator, tracks[selectedIndex]);
+    DownloadActions.downloadTrack(navigator, pageTracks[selectedIndex]);
   }
 
   private void addToQueueSelected() {
     int selectedIndex = getSelectedIndex();
-    if (!isValidSelection(selectedIndex, tracks.length)) {
+    if (!isValidSelection(selectedIndex, pageTracks.length)) {
       return;
     }
-    Track selectedTrack = tracks[selectedIndex];
+    Track selectedTrack = pageTracks[selectedIndex];
     PlayerNavHelper.addToQueue(new Track[] {selectedTrack}, title, navigator);
   }
 
   private void addToPlaylist() {
     int selectedIndex = getSelectedIndex();
-    if (!isValidSelection(selectedIndex, tracks.length)) {
+    if (!isValidSelection(selectedIndex, pageTracks.length)) {
       return;
     }
-    Track selectedTrack = tracks[selectedIndex];
+    Track selectedTrack = pageTracks[selectedIndex];
     PlaylistPickerScreen selectionScreen = new PlaylistPickerScreen(navigator, selectedTrack, this);
     navigator.forward(selectionScreen);
   }
@@ -268,10 +341,10 @@ public class TrackListScreen extends BaseList {
       return;
     }
     int selectedIndex = getSelectedIndex();
-    if (!isValidSelection(selectedIndex, tracks.length)) {
+    if (!isValidSelection(selectedIndex, pageTracks.length)) {
       return;
     }
-    Track selectedTrack = tracks[selectedIndex];
+    Track selectedTrack = pageTracks[selectedIndex];
     FavoritesManager favoritesManager = FavoritesManager.getInstance();
     if (favoritesManager.removeTrackFromPlaylist(playlist, selectedTrack)) {
       navigator.showAlert(Lang.tr("playlist.status.track_removed"), AlertType.CONFIRMATION);
@@ -283,10 +356,10 @@ public class TrackListScreen extends BaseList {
 
   private void showTrackDetails() {
     int selectedIndex = getSelectedIndex();
-    if (!isValidSelection(selectedIndex, tracks.length)) {
+    if (!isValidSelection(selectedIndex, pageTracks.length)) {
       return;
     }
-    Track selectedTrack = tracks[selectedIndex];
+    Track selectedTrack = pageTracks[selectedIndex];
     TrackDetailScreen detailScreen = new TrackDetailScreen(selectedTrack, navigator);
     navigator.forward(detailScreen);
   }
@@ -342,12 +415,15 @@ public class TrackListScreen extends BaseList {
   }
 
   private void applyAllRowTexts() {
-    if (rowTexts == null) {
+    if (rowTexts == null || pageIndices == null) {
       return;
     }
-    int count = Math.min(rowTexts.length, this.size());
+    int count = Math.min(pageIndices.length, this.size());
     for (int i = 0; i < count; i++) {
-      this.set(i, rowTexts[i], this.getImage(i));
+      int idx = pageIndices[i];
+      if (idx >= 0 && idx < rowTexts.length) {
+        this.set(i, rowTexts[idx], this.getImage(i));
+      }
     }
   }
 }

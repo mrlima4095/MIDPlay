@@ -281,6 +281,7 @@
       "pass_url": "Truyền URL"
     },
     "download_path": "Đường dẫn tải xuống",
+    "list_page_size": "Số mục mỗi trang (0 = không giới hạn)",
     "error": {
       "save_failed": "Không thể lưu cài đặt",
       "save_theme": "Lỗi lưu giao diện: {0}",
@@ -317,6 +318,10 @@
     "no_data": "Không có dữ liệu",
     "no_updates": "Bạn đang sử dụng phiên bản mới nhất",
     "update_available": "Có phiên bản mới. Cập nhật ngay?"
+  },
+  "page": {
+    "next": "Trang sau",
+    "prev": "Trang trước"
   },
   "time": {
     "error": {

@@ -54,6 +54,7 @@ public class SettingsManager {
   private static int currentAbLoopFeature;
   private static int currentAnonymousMode;
   private static int currentProxyHttpsLinks;
+  private static int currentListPageSize;
 
   public static SettingsManager getInstance() {
     if (instance == null) {
@@ -164,6 +165,8 @@ public class SettingsManager {
         settings.getString("text2voiceUrl", Configuration.DEFAULT_TEXT2VOICE_URL);
     currentWattpadPageChars =
         settings.getInt("wattpadPageChars", Configuration.DEFAULT_WATTPAD_PAGE_CHARS);
+    currentListPageSize =
+        settings.getInt("listPageSize", Configuration.DEFAULT_LIST_PAGE_SIZE);
     currentWattpadMature = settings.getInt("wattpadMature", Configuration.WATTPAD_MATURE_OFF);
     currentWattpadLanguage = settings.getInt("wattpadLanguage", 0);
     currentPinterestApiUrl =
@@ -508,6 +511,20 @@ public class SettingsManager {
     }
     saveSetting("wattpadPageChars", value);
     currentWattpadPageChars = value;
+  }
+
+  /** Max items per page in local lists (0 = unlimited). */
+  public int getListPageSize() {
+    if (currentListPageSize < 0) {
+      currentListPageSize = Configuration.DEFAULT_LIST_PAGE_SIZE;
+    }
+    return currentListPageSize;
+  }
+
+  public void saveListPageSize(int size) throws RecordStoreException {
+    int value = size < 0 ? 0 : size;
+    saveSetting("listPageSize", value);
+    currentListPageSize = value;
   }
 
   public int getCurrentWattpadMature() {

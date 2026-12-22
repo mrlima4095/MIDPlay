@@ -281,6 +281,7 @@
       "pass_url": "URL Geçir"
     },
     "download_path": "İndirme Yolu",
+    "list_page_size": "Sayfa başına öğe (0 = sınırsız)",
     "error": {
       "save_failed": "Ayarlar kaydedilemedi",
       "save_theme": "Tema kaydedilirken hata: {0}",
@@ -317,6 +318,10 @@
     "no_data": "Veri yok!",
     "no_updates": "Güncelleme yok. En son sürümü kullanıyorsunuz",
     "update_available": "Yeni sürüm mevcut. Şimdi güncellensin mi?"
+  },
+  "page": {
+    "next": "Sonraki sayfa",
+    "prev": "Önceki sayfa"
   },
   "time": {
     "error": {

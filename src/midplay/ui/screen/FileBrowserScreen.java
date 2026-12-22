@@ -55,8 +55,13 @@ public final class FileBrowserScreen extends BaseList {
   private String searchQuery = "";
   private String[] rowPaths = new String[0];
   private int[] rowKinds = new int[0];
+  private String[] allRowPaths = new String[0];
+  private int[] allRowKinds = new int[0];
   private Vector audioPaths = new Vector();
   private int loadKey = 0;
+  private int page = 0;
+  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 11);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 12);
   private final DirectorySelectionListener directorySelectionListener;
   private final Command selectDirectoryCommand;
   private final Command renameCommand;
@@ -239,11 +244,39 @@ public final class FileBrowserScreen extends BaseList {
     currentPath = path;
     lastSessionPath = path;
     currentTitle = dirTitle(path);
-    rowPaths = paths;
-    rowKinds = kinds;
+    allRowPaths = paths;
+    allRowKinds = kinds;
     audioPaths = audio;
+    applyPagination();
+    renderRows(restoreIndex);
+  }
 
-    setTitle(currentTitle);
+  private void applyPagination() {
+    int total = allRowPaths == null ? 0 : allRowPaths.length;
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    // keep ".." (first row) on every page? easier to include in normal pagination
+    if (pageSize <= 0 || total <= pageSize) {
+      page = 0;
+      rowPaths = allRowPaths == null ? new String[0] : allRowPaths;
+      rowKinds = allRowKinds == null ? new int[0] : allRowKinds;
+      return;
+    }
+    int maxPage = (total - 1) / pageSize;
+    if (page < 0) page = 0;
+    if (page > maxPage) page = maxPage;
+    int start = page * pageSize;
+    int end = start + pageSize;
+    if (end > total) end = total;
+    rowPaths = new String[end - start];
+    rowKinds = new int[end - start];
+    for (int j = start; j < end; j++) {
+      rowPaths[j - start] = allRowPaths[j];
+      rowKinds[j - start] = allRowKinds[j];
+    }
+  }
+
+  private void renderRows(int restoreIndex) {
+    setTitle(buildTitle());
     this.deleteAll();
     for (int r = 0; r < rowPaths.length; r++) {
       this.append(rowLabel(rowPaths[r], rowKinds[r]), iconFor(rowKinds[r]));
@@ -252,6 +285,17 @@ public final class FileBrowserScreen extends BaseList {
       this.append(Lang.tr("files.empty"), null);
     }
     Utils.clampAndSelect(this, restoreIndex);
+  }
+
+  private String buildTitle() {
+    String t = currentTitle == null ? Lang.tr("menu.files") : currentTitle;
+    int total = allRowPaths == null ? 0 : allRowPaths.length;
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    if (pageSize > 0 && total > pageSize) {
+      int maxPage = (total - 1) / pageSize;
+      t = t + " " + (page + 1) + "/" + (maxPage + 1);
+    }
+    return t;
   }
 
   protected void handleSelection() {
@@ -294,6 +338,7 @@ public final class FileBrowserScreen extends BaseList {
       promptSearch();
     } else if (c == clearSearchCommand) {
       searchQuery = "";
+      page = 0;
       startLoad(0);
     } else if (c == selectMultipleCommand) {
       openMultiSelect();
@@ -307,13 +352,30 @@ public final class FileBrowserScreen extends BaseList {
       deleteSelected();
     } else if (c == gotoPathCommand) {
       promptGotoPath();
+    } else if (c == nextPageCommand) {
+      changePage(1);
+    } else if (c == prevPageCommand) {
+      changePage(-1);
     }
+  }
+
+  private void changePage(int delta) {
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = allRowPaths == null ? 0 : allRowPaths.length;
+    if (pageSize <= 0 || total <= pageSize) return;
+    int maxPage = (total - 1) / pageSize;
+    int next = page + delta;
+    if (next < 0 || next > maxPage) return;
+    page = next;
+    applyPagination();
+    renderRows(0);
   }
 
   private void navigateTo(String path) {
     currentPath = normalizePath(path);
     lastSessionPath = currentPath;
     searchQuery = "";
+    page = 0;
     startLoad(0);
   }
 
@@ -326,6 +388,7 @@ public final class FileBrowserScreen extends BaseList {
           public void commandAction(Command command, Displayable displayable) {
             if (command == Commands.ok()) {
               searchQuery = box.getString().trim();
+              page = 0;
               navigator.back();
               startLoad(0);
             } else if (command == Commands.cancel()) {
@@ -339,10 +402,12 @@ public final class FileBrowserScreen extends BaseList {
   private void openMultiSelect() {
     Vector paths = new Vector();
     Vector audio = new Vector();
-    for (int i = 0; i < rowPaths.length; i++) {
-      if (rowKinds[i] == KIND_AUDIO || rowKinds[i] == KIND_FILE) {
-        paths.addElement(rowPaths[i]);
-        audio.addElement(rowKinds[i] == KIND_AUDIO ? Boolean.TRUE : Boolean.FALSE);
+    String[] srcPaths = allRowPaths != null ? allRowPaths : rowPaths;
+    int[] srcKinds = allRowKinds != null ? allRowKinds : rowKinds;
+    for (int i = 0; i < srcPaths.length; i++) {
+      if (srcKinds[i] == KIND_AUDIO || srcKinds[i] == KIND_FILE) {
+        paths.addElement(srcPaths[i]);
+        audio.addElement(srcKinds[i] == KIND_AUDIO ? Boolean.TRUE : Boolean.FALSE);
       }
     }
     String[] selectedPaths = new String[paths.size()];

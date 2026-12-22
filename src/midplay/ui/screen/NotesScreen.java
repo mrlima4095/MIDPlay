@@ -11,6 +11,7 @@ import javax.microedition.lcdui.TextBox;
 import javax.microedition.lcdui.TextField;
 import midplay.store.NotesManager;
 import midplay.store.NotesManager.Note;
+import midplay.store.SettingsManager;
 import midplay.ui.Commands;
 import midplay.ui.Navigator;
 import midplay.util.Lang;
@@ -29,7 +30,11 @@ public final class NotesScreen extends List implements CommandListener {
   private final Command protectCommand;
   private final Command teleprompterCommand;
   private Note[] notes;
+  private Note[] pageNotes = new Note[0];
   private String searchQuery = "";
+  private int page = 0;
+  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 13);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 14);
 
   public NotesScreen(Navigator navigator) {
     super(Lang.tr("note.title"), List.IMPLICIT);
@@ -54,6 +59,8 @@ public final class NotesScreen extends List implements CommandListener {
     addCommand(selectMultipleCommand);
     addCommand(protectCommand);
     addCommand(teleprompterCommand);
+    addCommand(prevPageCommand);
+    addCommand(nextPageCommand);
     addCommand(Commands.back());
     addCommand(Commands.playerNowPlaying());
     setCommandListener(this);
@@ -70,9 +77,53 @@ public final class NotesScreen extends List implements CommandListener {
     notes = new Note[visible.size()];
     for (int i = 0; i < notes.length; i++) {
       notes[i] = (Note) visible.elementAt(i);
-      append((notes[i].pinned ? "[PIN] " : "") + notes[i].title, null);
     }
-    if (notes.length == 0) append(searchQuery.length() == 0 ? Lang.tr("note.empty") : Lang.tr("note.no_search_results"), null);
+    applyPagination();
+    for (int i = 0; i < pageNotes.length; i++) {
+      append((pageNotes[i].pinned ? "[PIN] " : "") + pageNotes[i].title, null);
+    }
+    if (pageNotes.length == 0) append(searchQuery.length() == 0 ? Lang.tr("note.empty") : Lang.tr("note.no_search_results"), null);
+    updateTitle();
+  }
+
+  private void applyPagination() {
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = notes == null ? 0 : notes.length;
+    if (pageSize <= 0 || total <= pageSize) {
+      page = 0;
+      pageNotes = notes == null ? new Note[0] : notes;
+      return;
+    }
+    int maxPage = (total - 1) / pageSize;
+    if (page < 0) page = 0;
+    if (page > maxPage) page = maxPage;
+    int start = page * pageSize;
+    int end = start + pageSize;
+    if (end > total) end = total;
+    pageNotes = new Note[end - start];
+    for (int i = start; i < end; i++) pageNotes[i - start] = notes[i];
+  }
+
+  private void updateTitle() {
+    String t = Lang.tr("note.title");
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = notes == null ? 0 : notes.length;
+    if (pageSize > 0 && total > pageSize) {
+      int maxPage = (total - 1) / pageSize;
+      t = t + " " + (page + 1) + "/" + (maxPage + 1);
+    }
+    setTitle(t);
+  }
+
+  private void changePage(int delta) {
+    int pageSize = SettingsManager.getInstance().getListPageSize();
+    int total = notes == null ? 0 : notes.length;
+    if (pageSize <= 0 || total <= pageSize) return;
+    int maxPage = (total - 1) / pageSize;
+    int next = page + delta;
+    if (next < 0 || next > maxPage) return;
+    page = next;
+    refresh();
   }
 
   public void showNotify() {
@@ -101,6 +152,8 @@ public final class NotesScreen extends List implements CommandListener {
       else if (command == vaultCommand) openVault();
       else if (command == protectCommand) protectSelected();
       else if (command == teleprompterCommand) openInTeleprompter();
+      else if (command == nextPageCommand) changePage(1);
+      else if (command == prevPageCommand) changePage(-1);
     } catch (Exception e) {
       navigator.showAlert(e.toString(), AlertType.ERROR);
     }
@@ -120,6 +173,7 @@ public final class NotesScreen extends List implements CommandListener {
       public void commandAction(Command command, Displayable displayable) {
         if (command == Commands.ok()) {
           searchQuery = box.getString().trim();
+          page = 0;
           navigator.back();
           refresh();
         } else if (command == Commands.cancel()) {
@@ -169,7 +223,7 @@ public final class NotesScreen extends List implements CommandListener {
 
   private Note selected() {
     int index = getSelectedIndex();
-    return notes != null && index >= 0 && index < notes.length ? notes[index] : null;
+    return pageNotes != null && index >= 0 && index < pageNotes.length ? pageNotes[index] : null;
   }
 
   private void createNote() {
