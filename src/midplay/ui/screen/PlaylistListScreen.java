@@ -212,16 +212,10 @@ public final class PlaylistListScreen extends BaseList {
   }
 
   private void onLoadMoreSuccess(Playlists newItems) {
-    int offset = items.getPlaylists().length;
     items.add(newItems);
-    Playlist[] newPlaylists = newItems.getPlaylists();
-    addNewItems(newPlaylists);
-    addLoadMoreIfNeeded();
-    String[] newUrls = new String[newPlaylists.length];
-    for (int i = 0; i < newPlaylists.length; i++) {
-      newUrls[i] = Utils.withArtType(newPlaylists[i].getImageUrl(), 0);
-    }
-    loadArtMore(offset, newUrls);
+    // Re-render so local pagination stays consistent after remote load-more.
+    this.deleteAll();
+    populateItems();
   }
 
   private void restoreLoadMoreItem(boolean shouldRestore) {
