@@ -70,7 +70,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
     
     // RISC-V register constants (a0-a7 = x10-x17; a7 carries the syscall number)
     private static final int REG_A0 = 10, REG_A1 = 11, REG_A2 = 12, REG_A3 = 13, REG_A7 = 17;
-    private static final int REG_SP = 2, REG_LR = 1, REG_PC = 31;
+    private static final int REG_SP = 2, REG_GP = 3, REG_LR = 1, REG_PC = 31;
     
     // Opcodes RV32I
     private static final int RV_OP_LUI = 0x37, RV_OP_AUIPC = 0x17, RV_OP_JAL = 0x6F, RV_OP_JALR = 0x67,
@@ -184,7 +184,8 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         LIB_UI_GET_LABEL = LIB_BASE + 90, LIB_UI_DELETE = LIB_BASE + 91,
         LIB_UI_INSERT_TEXT = LIB_BASE + 92, LIB_UI_SIZE = LIB_BASE + 93,
         LIB_UI_LIST_SELECTED = LIB_BASE + 94, LIB_UI_SET_FONT = LIB_BASE + 95,
-        LIB_UI_SET_LAYOUT = LIB_BASE + 96, LIB_UI_SHOW_ALERT = LIB_BASE + 97;
+        LIB_UI_SET_LAYOUT = LIB_BASE + 96, LIB_UI_SHOW_ALERT = LIB_BASE + 97,
+        LIB_GETUID = LIB_BASE + 99;
 
     // Relocation types
     private static final int R_RISCV_NONE = 0, R_RISCV_32 = 1, R_RISCV_RELATIVE = 3, R_RISCV_COPY = 4, R_RISCV_JUMP_SLOT = 5, R_RISCV_GLOB_DAT = 6;
@@ -257,6 +258,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
     
     public String getPid() { return pid; }
     public void kill() { running = false; handleExit(); }
+    public void fail(int status) { running = false; registers[REG_A0] = status; cleanup(); }
     
     private String toHex(int value) { String hex = Integer.toHexString(value); while (hex.length() < 8) { hex = "0" + hex; } return "0x" + hex; }
     
@@ -278,6 +280,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         
         // Load sections first to get .bss info
         Hashtable sectionInfo = loadSections(elfData, e_shoff, e_shnum, e_shentsize);
+        initializeGlobalPointer(elfData, e_shoff, e_shnum, e_shentsize);
         
         pc = e_entry;
         registers[REG_SP] = stackPointer;
@@ -681,6 +684,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         libc.put("realloc",  new Integer(createLibraryStub(LIB_REALLOC)));
         libc.put("free",     new Integer(createLibraryStub(LIB_FREE)));
         libc.put("getpid",   new Integer(createLibraryStub(LIB_GETPID)));
+        libc.put("getuid",   new Integer(createLibraryStub(LIB_GETUID)));
 
         // Runtime helpers that C compilers (clang/gcc RV32IM) emit
         // implicitly for 32/64-bit division and memory blits.
@@ -809,6 +813,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             case LIB_REALLOC - LIB_BASE: registers[REG_A0] = libcRealloc(registers[REG_A0], registers[REG_A1]); break;
             case LIB_FREE - LIB_BASE: libcFree(registers[REG_A0]); registers[REG_A0] = 0; break;
             case LIB_GETPID - LIB_BASE: { try { registers[REG_A0] = Integer.parseInt(pid); } catch (NumberFormatException e) { registers[REG_A0] = 1; } break; }
+            case LIB_GETUID - LIB_BASE: registers[REG_A0] = id; break;
             case LIB_UDIV32 - LIB_BASE: registers[REG_A0] = libcUdiv(registers[REG_A0], registers[REG_A1]); break;
             case LIB_SDIV32 - LIB_BASE: registers[REG_A0] = libcSdiv(registers[REG_A0], registers[REG_A1]); break;
             case LIB_UDIVMOD32 - LIB_BASE: libcUdivmod(registers[REG_A0], registers[REG_A1]); break;
@@ -2313,6 +2318,31 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         registers[REG_SP] = savedSP;
         registers[REG_LR] = savedLR;
     }
+    // RISC-V compilers emit gp-relative accesses to small globals (__sdata/
+    // __sbss). The guest _start does not initialise x3, so copy st_value of
+    // __global_pointer$ from the static symbol table into gp.
+    private void initializeGlobalPointer(byte[] elfData, int shoff, int shnum, int shentsize) {
+        for (int i = 0; i < shnum; i++) {
+            int header = shoff + i * shentsize;
+            if (header + 40 >= elfData.length) { break; }
+            if (readIntLE(elfData, header + 4) != 2) { continue; } // SHT_SYMTAB
+            int symOffset = readIntLE(elfData, header + 16), symSize = readIntLE(elfData, header + 20);
+            int link = readIntLE(elfData, header + 24), entrySize = readIntLE(elfData, header + 36);
+            if (entrySize < 16) { entrySize = 16; }
+            if (link < 0 || link >= shnum) { continue; }
+            int strOffset = readIntLE(elfData, shoff + link * shentsize + 16);
+            for (int off = 0; off + 16 <= symSize; off += entrySize) {
+                int symbol = symOffset + off, nameOffset = readIntLE(elfData, symbol);
+                if (nameOffset == 0 || symbol + 16 > elfData.length) { continue; }
+                String name = readString(elfData, strOffset + nameOffset, 64);
+                if (name.equals("__global_pointer$")) {
+                    registers[REG_GP] = readIntLE(elfData, symbol + 4);
+                    return;
+                }
+            }
+        }
+    }
+
     private Hashtable loadSections(byte[] elfData, int shoff, int shnum, int shentsize) {
         Hashtable sections = new Hashtable();
         

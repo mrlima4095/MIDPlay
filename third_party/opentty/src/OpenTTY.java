@@ -27,7 +27,9 @@ public class OpenTTY implements CommandListener {
     public boolean useCache = true, debug = false;
     // |
     // System Objects
-    public int lastID = 1000, lastPid = 1, memory_size = 512;
+    // Guest RAM kept a bit higher for upstream binaries (1.19.1 uses 4MB in
+    // standalone); 1024 KB is a safe bump for MIDP heap limits.
+    public int lastID = 1000, lastPid = 1, memory_size = 1024;
     public Random random = new Random();
     public Runtime runtime = Runtime.getRuntime();
     public Object shell;
@@ -39,7 +41,7 @@ public class OpenTTY implements CommandListener {
     // embedded in MIDPlay the JAD says 26.10, but every OpenTTY script and the
     // package sources expect 1.19 (http://opentty.fun/apps/1.19/).
     public static final String VERSION = "1.19";
-    public static final String BUILD = "2026-1.19.1-04x66";
+    public static final String BUILD = "2026-1.19.1-04x76";
     public String username = read("/home/OpenRMS", globals), build = BUILD;
     // | (Boot Menu / chroot)
     public String chroot = "";

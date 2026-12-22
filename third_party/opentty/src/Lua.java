@@ -4884,6 +4884,7 @@ public class Lua {
                         Hashtable digest = process.getELF().run();
                         result.addElement(new Integer(((Double) digest.get("status")).intValue()));
                     } else {
+                        process.getELF().fail(8);
                         result.addElement(new Integer(1));
                     }
                 }
