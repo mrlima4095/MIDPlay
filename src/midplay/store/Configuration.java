@@ -104,7 +104,7 @@ public class Configuration {
 
   public static final String DEFAULT_HTTP_PROXY = "http://opentty.fun/proxy.php";
 
-  public static final String DEFAULT_PINTEREST_API_URL = "http://opentty.fun/pinterest.php";
+  public static final String DEFAULT_PINTEREST_API_URL = "http://opentty.fun/web/pinterest.php";
   public static final String DEFAULT_PINTEREST_IMAGE_PROXY = "http://opentty.fun/proxy.php?url=";
   public static final int DEFAULT_PINTEREST_PINS_PER_PAGE = 20;
   public static final int PINTEREST_PINS_PER_PAGE_MIN = 1;
@@ -113,16 +113,16 @@ public class Configuration {
   public static final int PINTEREST_THUMBNAILS_MIN = 1;
   public static final int PINTEREST_THUMBNAILS_MAX = 50;
 
-  public static final String DEFAULT_REDDIT_API_URL = "http://opentty.fun/reddit.php";
+  public static final String DEFAULT_REDDIT_API_URL = "http://opentty.fun/web/reddit.php";
   public static final String DEFAULT_REDDIT_IMAGE_PROXY = "http://opentty.fun/proxy.php?url=";
   public static final String DEFAULT_YOUTUBE_IMAGE_PROXY = "http://opentty.fun/proxy.php?url=";
   public static final int DEFAULT_REDDIT_POSTS_PER_PAGE = 20;
   public static final int REDDIT_POSTS_PER_PAGE_MIN = 1;
   public static final int REDDIT_POSTS_PER_PAGE_MAX = 25;
 
-  public static final String DEFAULT_LYRICS_API_URL = "http://opentty.fun/lyrics.php";
-  public static final String DEFAULT_TRANSLATE_URL = "http://opentty.fun/translate.php";
-  public static final String DEFAULT_SPEEDTEST_URL = "http://opentty.fun/speedtest.php";
+  public static final String DEFAULT_LYRICS_API_URL = "http://opentty.fun/web/lyrics.php";
+  public static final String DEFAULT_TRANSLATE_URL = "http://opentty.fun/web/translate.php";
+  public static final String DEFAULT_SPEEDTEST_URL = "http://opentty.fun/web/speedtest.php";
 
   /**
    * Hosts whose song pages are recognized by the Open... screen and by links shared in subapps.
