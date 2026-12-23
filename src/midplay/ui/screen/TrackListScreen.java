@@ -229,6 +229,7 @@ public class TrackListScreen extends BaseList {
     if (next < 0) next = maxPage;
     if (next > maxPage) next = 0;
     page = next;
+    applyPagination();
     renderPage();
     Utils.clampAndSelect(this, 0);
   }
