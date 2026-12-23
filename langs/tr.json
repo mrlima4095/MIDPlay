@@ -680,6 +680,7 @@
     "removed_many": "Kaldırıldı: {0}",
     "link_error": "Bu Reddit bağlantısı açılamadı",
     "comments_pending": "Bu gönderinin yorumları henüz arşivlenmedi. Birazdan tekrar deneyin.",
+    "search_pending": "Reddit şu anda meşgul. Birazdan tekrar yüklemeyi deneyin.",
     "gallery": "Galeri",
     "image_loading": "Görsel yükleniyor...",
     "image_error": "Görsel yüklenemedi",

@@ -728,6 +728,7 @@
     "removed_many": "Removidos: {0}",
     "link_error": "Não foi possível abrir este link do Reddit",
     "comments_pending": "Os comentários deste post ainda não foram arquivados. Tente de novo em instantes.",
+    "search_pending": "O Reddit está temporariamente ocupado. Tente carregar de novo em instantes.",
     "gallery": "Galeria",
     "image_loading": "Carregando imagem...",
     "image_error": "Não foi possível carregar a imagem",

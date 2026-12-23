@@ -71,7 +71,8 @@ public final class RedditResultsScreen extends BaseList {
     this.sourceQuery = sourceQuery == null ? "" : sourceQuery;
     this.sourceSort = sourceSort == null ? "" : sourceSort;
     this.items = items == null ? new Vector() : items;
-    this.bookmark = bookmark == null ? "" : bookmark;
+    this.bookmark =
+        bookmark == null || bookmark.length() == 0 ? fallbackBookmark(this.items) : bookmark;
     hasMore = this.bookmark.length() > 0;
     moreCommand = new Command(Lang.tr("reddit.more"), Command.SCREEN, 1);
     saveCommand = new Command(Lang.tr("reddit.save"), Command.SCREEN, 2);
@@ -113,6 +114,25 @@ public final class RedditResultsScreen extends BaseList {
             == Configuration.REDDIT_TRANSLATE_ON) {
       translateTitles(false);
     }
+  }
+
+  /**
+   * The proxy normally sends a next-page bookmark, but a short or throttled RSS page can omit it.
+   * Derive one from the last post so "Carregar mais" stays available on search results instead of
+   * trapping the user on a single page.
+   */
+  private String fallbackBookmark(Vector posts) {
+    if (!isPosts() || posts == null || posts.size() == 0) {
+      return "";
+    }
+    String[] last = (String[]) posts.elementAt(posts.size() - 1);
+    if (source == SOURCE_SEARCH_POSTS && sourceId.length() == 0) {
+      // Global search uses Reddit's "after=t3_<id>" cursor.
+      return last[RedditApi.POST_ID] == null ? "" : last[RedditApi.POST_ID].trim();
+    }
+    // Archive pages are keyed by the oldest post's created_utc.
+    String created = last[RedditApi.POST_CREATED];
+    return created == null ? "" : created.trim();
   }
 
   protected void populateItems() {
@@ -423,7 +443,10 @@ public final class RedditResultsScreen extends BaseList {
                         }
                         Vector posts = RedditApi.parsePosts(response);
                         if (posts.size() == 0) {
-                          navigator.showAlert(Lang.tr("reddit.empty"), AlertType.INFO);
+                          boolean pending = RedditApi.pending(response);
+                          navigator.showAlert(
+                              Lang.tr(pending ? "reddit.search_pending" : "reddit.empty"),
+                              pending ? AlertType.WARNING : AlertType.INFO);
                           return;
                         }
                         navigator.forward(
@@ -549,6 +572,11 @@ public final class RedditResultsScreen extends BaseList {
     String error = RedditApi.parseError(response);
     if (error.length() > 0) {
       navigator.showAlert(error, AlertType.ERROR);
+      return;
+    }
+    if (RedditApi.pending(response)) {
+      // Upstream is temporarily throttled; keep "Carregar mais" so the user can retry.
+      navigator.showAlert(Lang.tr("reddit.search_pending"), AlertType.WARNING);
       return;
     }
     Vector more = RedditApi.parsePosts(response);

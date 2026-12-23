@@ -110,7 +110,9 @@ public final class RedditPostScreen extends BaseForm {
     if (c == Commands.playerNowPlaying()) {
       PlayerNavHelper.showNowPlaying(navigator);
     } else if (c == imageCommand) {
-      navigator.forward(new PinterestImageViewer(navigator, Lang.tr("reddit.post"), imageUrl()));
+      navigator.forward(
+          new RedditGalleryScreen(
+              navigator, Lang.tr("reddit.post"), new String[] {imageUrl()}, 0));
     } else if (c == galleryCommand) {
       openGallery();
     } else if (c == commentsCommand) {

@@ -185,7 +185,10 @@ public final class RedditScreen extends BaseForm {
                           }
                           java.util.Vector items = RedditApi.parsePosts(response);
                           if (items.size() == 0) {
-                            navigator.showAlert(Lang.tr("reddit.empty"), AlertType.INFO);
+                            boolean pending = RedditApi.pending(response);
+                            navigator.showAlert(
+                                Lang.tr(pending ? "reddit.search_pending" : "reddit.empty"),
+                                pending ? AlertType.WARNING : AlertType.INFO);
                             return;
                           }
                           navigator.forward(
@@ -252,7 +255,10 @@ public final class RedditScreen extends BaseForm {
                         }
                         java.util.Vector items = RedditApi.parsePosts(response);
                         if (items.size() == 0) {
-                          navigator.showAlert(Lang.tr("reddit.empty"), AlertType.INFO);
+                          boolean pending = RedditApi.pending(response);
+                          navigator.showAlert(
+                              Lang.tr(pending ? "reddit.search_pending" : "reddit.empty"),
+                              pending ? AlertType.WARNING : AlertType.INFO);
                           return;
                         }
                         navigator.forward(
@@ -312,7 +318,10 @@ public final class RedditScreen extends BaseForm {
                         }
                         java.util.Vector items = RedditApi.parseUsers(response);
                         if (items.size() == 0) {
-                          navigator.showAlert(Lang.tr("reddit.empty"), AlertType.INFO);
+                          boolean pending = RedditApi.pending(response);
+                          navigator.showAlert(
+                              Lang.tr(pending ? "reddit.search_pending" : "reddit.empty"),
+                              pending ? AlertType.WARNING : AlertType.INFO);
                           return;
                         }
                         navigator.forward(
@@ -372,7 +381,10 @@ public final class RedditScreen extends BaseForm {
                         }
                         java.util.Vector items = RedditApi.parseSubreddits(response);
                         if (items.size() == 0) {
-                          navigator.showAlert(Lang.tr("reddit.empty"), AlertType.INFO);
+                          boolean pending = RedditApi.pending(response);
+                          navigator.showAlert(
+                              Lang.tr(pending ? "reddit.search_pending" : "reddit.empty"),
+                              pending ? AlertType.WARNING : AlertType.INFO);
                           return;
                         }
                         navigator.forward(

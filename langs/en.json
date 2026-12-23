@@ -728,6 +728,7 @@
     "removed_many": "Removed: {0}",
     "link_error": "Could not open this Reddit link",
     "comments_pending": "Comments for this post are not archived yet. Try again in a moment.",
+    "search_pending": "Reddit is temporarily busy. Try loading again in a moment.",
     "gallery": "Gallery",
     "image_loading": "Loading image...",
     "image_error": "Could not load image",

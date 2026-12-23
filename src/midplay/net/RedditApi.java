@@ -461,16 +461,21 @@ public final class RedditApi {
   }
 
   /**
-   * True when the proxy has no comments yet and could not reach the fallback feed; the comments
-   * may appear in a moment, so the screen should invite the user to reload instead of saying the
-   * post has none.
+   * True when an upstream feed was temporarily unavailable (Reddit RSS throttling or archive
+   * ingestion lag) and the proxy returned a pending page. The screen should invite a retry instead
+   * of claiming there are no results.
    */
-  public static boolean commentsPending(String json) {
+  public static boolean pending(String json) {
     try {
       return JSON.getObject(json).getInt("pd", 0) != 0;
     } catch (Exception e) {
       return false;
     }
+  }
+
+  /** Alias kept for the comments screen. */
+  public static boolean commentsPending(String json) {
+    return pending(json);
   }
 
   /** Translated text returned by the {@code translate} op, or an empty string on failure. */
