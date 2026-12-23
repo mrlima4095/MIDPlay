@@ -133,6 +133,10 @@ public final class FileBrowserScreen extends BaseList {
       addCommand(selectMultipleCommand);
     }
     addCommand(gotoPathCommand);
+    removeCommand(Commands.playerNowPlaying());
+    addCommand(prevPageCommand);
+    addCommand(nextPageCommand);
+    addCommand(Commands.playerNowPlaying());
     populateItems();
   }
 
@@ -365,7 +369,8 @@ public final class FileBrowserScreen extends BaseList {
     if (pageSize <= 0 || total <= pageSize) return;
     int maxPage = (total - 1) / pageSize;
     int next = page + delta;
-    if (next < 0 || next > maxPage) return;
+    if (next < 0) next = maxPage;
+    if (next > maxPage) next = 0;
     page = next;
     applyPagination();
     renderRows(0);

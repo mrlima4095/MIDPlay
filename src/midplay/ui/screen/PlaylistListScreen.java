@@ -47,12 +47,15 @@ public final class PlaylistListScreen extends BaseList {
     addCommand(Commands.playlistAdd());
     addCommand(Commands.addAllToQueue());
     addCommand(Commands.details());
+    removeCommand(Commands.playerNowPlaying());
     addCommand(prevPageCommand);
     addCommand(nextPageCommand);
+    addCommand(Commands.playerNowPlaying());
     populateItems();
   }
 
   protected void populateItems() {
+    this.deleteAll();
     loadMoreIndex = -1;
     Playlist[] playlists = items.getPlaylists();
     int pageSize = SettingsManager.getInstance().getListPageSize();
@@ -153,9 +156,9 @@ public final class PlaylistListScreen extends BaseList {
     if (pageSize <= 0 || total <= pageSize) return;
     int maxPage = (total - 1) / pageSize;
     int next = localPage + delta;
-    if (next < 0 || next > maxPage) return;
+    if (next < 0) next = maxPage;
+    if (next > maxPage) next = 0;
     localPage = next;
-    this.deleteAll();
     populateItems();
   }
 

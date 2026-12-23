@@ -59,9 +59,10 @@ public final class NotesScreen extends List implements CommandListener {
     addCommand(selectMultipleCommand);
     addCommand(protectCommand);
     addCommand(teleprompterCommand);
+    addCommand(Commands.back());
+    removeCommand(Commands.playerNowPlaying());
     addCommand(prevPageCommand);
     addCommand(nextPageCommand);
-    addCommand(Commands.back());
     addCommand(Commands.playerNowPlaying());
     setCommandListener(this);
     populateItems();
@@ -121,7 +122,8 @@ public final class NotesScreen extends List implements CommandListener {
     if (pageSize <= 0 || total <= pageSize) return;
     int maxPage = (total - 1) / pageSize;
     int next = page + delta;
-    if (next < 0 || next > maxPage) return;
+    if (next < 0) next = maxPage;
+    if (next > maxPage) next = 0;
     page = next;
     refresh();
   }

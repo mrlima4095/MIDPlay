@@ -60,8 +60,10 @@ public final class DownloadsScreen extends BaseList {
     addCommand(reorderCommand);
     addCommand(searchCommand);
     addCommand(clearSearchCommand);
+    removeCommand(Commands.playerNowPlaying());
     addCommand(prevPageCommand);
     addCommand(nextPageCommand);
+    addCommand(Commands.playerNowPlaying());
     populateItems();
   }
 
@@ -296,9 +298,8 @@ public final class DownloadsScreen extends BaseList {
     }
     int maxPage = (total - 1) / pageSize;
     int next = page + delta;
-    if (next < 0 || next > maxPage) {
-      return;
-    }
+    if (next < 0) next = maxPage;
+    if (next > maxPage) next = 0;
     page = next;
     renderList(0);
   }
@@ -387,9 +388,9 @@ public final class DownloadsScreen extends BaseList {
     addCommand(reorderCommand);
     addCommand(searchCommand);
     addCommand(clearSearchCommand);
+    addCommand(Commands.back());
     addCommand(prevPageCommand);
     addCommand(nextPageCommand);
-    addCommand(Commands.back());
     addCommand(Commands.playerNowPlaying());
   }
 

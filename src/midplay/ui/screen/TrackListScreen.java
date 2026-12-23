@@ -63,8 +63,10 @@ public class TrackListScreen extends BaseList {
       addCommand(reorderTracksCommand);
     }
     addCommand(selectMultipleCommand);
+    removeCommand(Commands.playerNowPlaying());
     addCommand(prevPageCommand);
     addCommand(nextPageCommand);
+    addCommand(Commands.playerNowPlaying());
     populateItems();
   }
 
@@ -224,7 +226,8 @@ public class TrackListScreen extends BaseList {
     if (pageSize <= 0 || total <= pageSize) return;
     int maxPage = (total - 1) / pageSize;
     int next = page + delta;
-    if (next < 0 || next > maxPage) return;
+    if (next < 0) next = maxPage;
+    if (next > maxPage) next = 0;
     page = next;
     renderPage();
     Utils.clampAndSelect(this, 0);
@@ -295,7 +298,6 @@ public class TrackListScreen extends BaseList {
     removeCommand(Commands.formSave());
     removeCommand(Commands.formCancel());
     addCommand(Commands.back());
-    addCommand(Commands.playerNowPlaying());
     addCommand(Commands.addToQueue());
     addCommand(Commands.playerAddToPlaylist());
     addCommand(Commands.download());
@@ -307,6 +309,7 @@ public class TrackListScreen extends BaseList {
     }
     addCommand(prevPageCommand);
     addCommand(nextPageCommand);
+    addCommand(Commands.playerNowPlaying());
   }
 
   private void downloadSelected() {
