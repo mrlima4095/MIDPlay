@@ -48,6 +48,11 @@ public class OpenTTY implements CommandListener {
     public Vector bootEntries = null;
     private List bootList = null;
     private Form bootManual = null;
+    // First-boot setup (credentials + hostname) happens when OpenTTY opens as
+    // a subapp, not during the host MIDlet's startup.
+    private TextBox hostBox = null;
+    private Form credForm = null;
+    private String pendingRoot = "/", pendingInit = "/bin/init";
     // |
     // Graphics
     public Display display;
@@ -117,6 +122,8 @@ public class OpenTTY implements CommandListener {
         bootEntries = null;
         bootList = null;
         bootManual = null;
+        hostBox = null;
+        credForm = null;
         previous = null;
         lastScreen = null;
     }
@@ -377,17 +384,55 @@ public class OpenTTY implements CommandListener {
     }
     private void defaultBoot(String root, String init) {
         boolean user = username.equals(""), pword = passwd().equals("");
+        boolean needHost = needsHostnameSetup();
+        pendingRoot = root;
+        pendingInit = init;
         if (user || pword) {
-            Form screen = new Form("OpenTTY - Login");
-            screen.append(env(":: Create " + (user && pword ? "your credentials (user and password)" : user ? "an username" : "a password") + " to your account"));
-            if (user) { screen.append(new TextField("Username", "", 256, TextField.ANY)); }
-            if (pword) { screen.append(new TextField("Password", "", 256, TextField.ANY | TextField.PASSWORD)); }
-            screen.addCommand(new Command("Login", Command.OK, 1));
-            screen.addCommand(new Command("Exit", Command.SCREEN, 1));
-            screen.setCommandListener(this);
-            display.setCurrent(screen);
+            credForm = new Form("OpenTTY - Create account");
+            credForm.append(env(":: Create " + (user && pword ? "your credentials (user and password)" : user ? "an username" : "a password") + " to your account"));
+            if (user) { credForm.append(new TextField("Username", "", 256, TextField.ANY)); }
+            if (pword) { credForm.append(new TextField("Password", "", 256, TextField.ANY | TextField.PASSWORD)); }
+            credForm.addCommand(new Command(needHost ? "Next" : "Finish", Command.OK, 1));
+            credForm.addCommand(new Command("Exit", Command.SCREEN, 2));
+            credForm.setCommandListener(this);
+            display.setCurrent(credForm);
             clearBoot();
-        } else { bootKernel(root, init); }
+        } else if (needHost) { showHostnameSetup(false); }
+        else { bootKernel(root, init); }
+    }
+    private boolean needsHostnameSetup() {
+        String name = read("/etc/hostname", globals);
+        return name == null || name.trim().length() == 0;
+    }
+    private void showHostnameSetup(boolean canBack) {
+        hostBox = new TextBox("Device Name", "localhost", 32, TextField.ANY);
+        hostBox.addCommand(new Command("Finish", Command.OK, 1));
+        if (canBack) { hostBox.addCommand(new Command("Back", Command.BACK, 2)); }
+        hostBox.addCommand(new Command("Exit", Command.SCREEN, 3));
+        hostBox.setCommandListener(this);
+        display.setCurrent(hostBox);
+        clearBoot();
+    }
+    private void saveHostname() {
+        String value = hostBox == null ? "" : hostBox.getString().trim();
+        if (value.length() == 0) {
+            warn("Hostname", "A device name is required.");
+            display.setCurrent(hostBox);
+            return;
+        }
+        write("/etc/hostname", value, 0, globals);
+        attributes.put("HOSTNAME", value);
+        finishSetup();
+    }
+    private void afterCredentials() {
+        if (needsHostnameSetup()) { showHostnameSetup(credForm != null); }
+        else { finishSetup(); }
+    }
+    /** Setup is done: start the OpenTTY console inside the subapp right away. */
+    private void finishSetup() {
+        hostBox = null;
+        credForm = null;
+        bootKernel(pendingRoot, pendingInit);
     }
     private void bootKernel(String root, String init) {
         try {
@@ -440,7 +485,6 @@ public class OpenTTY implements CommandListener {
             display.setCurrent(screen);
         }
     }
-    private void logged() { Alert alert = new Alert("OpenTTY", "Reopen OpenTTY to access console", null, AlertType.INFO); alert.setTimeout(Alert.FOREVER); alert.addCommand(new Command("Exit", Command.EXIT, 1)); alert.setCommandListener(this); display.setCurrent(alert); }
     // | (Graphical Handler)
     public static Hashtable cloneScope(Hashtable src) {
         Hashtable dst = new Hashtable();
@@ -565,28 +609,32 @@ public class OpenTTY implements CommandListener {
                 bootEntry(entry);
             }
         }
+        else if (d == hostBox) {
+            if (c.getLabel().equals("Finish")) { saveHostname(); }
+            else if (c.getLabel().equals("Back") && credForm != null) { display.setCurrent(credForm); }
+        }
         else {
             int size = ((Form) d).size();
             if (size == 2) {
                 TextField userquest = (TextField) ((Form) d).get(1);
                 String value = userquest.getString().trim();
-                if (value.equals("")) { warn("Login", "Missing Credentials!"); }
+                if (value.equals("")) { warn("Login", "Missing credentials!"); }
                 else if (userquest.getLabel().equals("Username")) {
-                    if (value.equals("root")) { warn("Login", "Invalid user name!"); }
-                    else { writeRMS("OpenRMS", value.getBytes(), 1); username = value; logged(); }
+                    if (value.equals("root")) { warn("Login", "Invalid username!"); }
+                    else { writeRMS("OpenRMS", value.getBytes(), 1); username = value; afterCredentials(); }
                 }
-                else { writeRMS("OpenRMS", String.valueOf(value.hashCode()).getBytes(), 2); logged(); }
+                else { writeRMS("OpenRMS", String.valueOf(value.hashCode()).getBytes(), 2); afterCredentials(); }
             } else {
                 TextField userquest = (TextField) ((Form) d).get(1), pwquest = (TextField) ((Form) d).get(2);
                 
                 String user = userquest.getString().trim(), password = pwquest.getString().trim();
-                if (user.equals("") || password.equals("")) { warn("Login", "Missing Credentials!"); }
-                else if (user.equals("root")) { warn("Login", "Invalid user name!"); } 
+                if (user.equals("") || password.equals("")) { warn("Login", "Missing credentials!"); }
+                else if (user.equals("root")) { warn("Login", "Invalid username!"); } 
                 else {
                     writeRMS("OpenRMS", user.getBytes(), 1);
                     writeRMS("OpenRMS", String.valueOf(password.hashCode()).getBytes(), 2);
                     username = user;
-                    logged();
+                    afterCredentials();
                 }
             }
         }
