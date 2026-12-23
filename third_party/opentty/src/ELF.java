@@ -46,7 +46,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
     private int heapStart, heapEnd;
 
     // Dynamic linking structures
-    private Hashtable dynamicSymbols, neededLibraries, globalSymbols;
+    private Hashtable dynamicSymbols, neededLibraries, globalSymbols, pendingLibraryRelocations;
     private Vector sharedObjectMappings;
     private Vector loadedLibraries, memoryMappings, dynSymNames;
     private Hashtable copyRelocs, libSymSizes; 
@@ -93,7 +93,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         SYS_SETPRIORITY = 140, SYS_GETPRIORITY = 141, SYS_REBOOT = 142, SYS_SETREGID = 143,
         SYS_SETGID = 144, SYS_SETREUID = 145, SYS_SETUID = 146, SYS_SETRESUID = 147,
         SYS_TIMES = 153, SYS_SETPGID = 154, SYS_GETPGID = 155, SYS_GETSID = 156, SYS_SETSID = 157,
-        SYS_UNAME = 160, SYS_SETHOSTNAME = 161, SYS_GETRUSAGE = 165, SYS_UMASK = 166,
+        SYS_UNAME = 160, SYS_SETHOSTNAME = 161, SYS_GETHOSTNAME = 162, SYS_GETRUSAGE = 165, SYS_UMASK = 166,
         SYS_GETTIMEOFDAY = 169, SYS_GETPID = 172, SYS_GETPPID = 173, SYS_GETUID = 174,
         SYS_GETEUID = 175, SYS_GETGID = 176, SYS_GETEGID = 177, SYS_GETTID = 178, SYS_SYSINFO = 179,
         SYS_SOCKET = 198, SYS_SOCKETPAIR = 199, SYS_BIND = 200, SYS_LISTEN = 201, SYS_ACCEPT = 202,
@@ -185,7 +185,9 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         LIB_UI_INSERT_TEXT = LIB_BASE + 92, LIB_UI_SIZE = LIB_BASE + 93,
         LIB_UI_LIST_SELECTED = LIB_BASE + 94, LIB_UI_SET_FONT = LIB_BASE + 95,
         LIB_UI_SET_LAYOUT = LIB_BASE + 96, LIB_UI_SHOW_ALERT = LIB_BASE + 97,
-        LIB_GETUID = LIB_BASE + 99;
+        LIB_GETUID = LIB_BASE + 99, LIB_COPY = LIB_BASE + 100,
+        LIB_GETPROP = LIB_BASE + 101, LIB_PROC_SETENV = LIB_BASE + 102,
+        LIB_PROC_REQUEST = LIB_BASE + 103;
 
     // Relocation types
     private static final int R_RISCV_NONE = 0, R_RISCV_32 = 1, R_RISCV_RELATIVE = 3, R_RISCV_COPY = 4, R_RISCV_JUMP_SLOT = 5, R_RISCV_GLOB_DAT = 6;
@@ -229,6 +231,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         this.globalSymbols = new Hashtable();
         this.sharedObjectMappings = new Vector();
         this.dynSymNames = new Vector();
+        this.pendingLibraryRelocations = new Hashtable();
         this.copyRelocs = new Hashtable();
         this.libSymSizes = new Hashtable();
         this.pltGotAddr = 0;
@@ -257,7 +260,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
     }
     
     public String getPid() { return pid; }
-    public void kill() { running = false; handleExit(); }
+    public void kill() { running = false; cleanup(); }
     public void fail(int status) { running = false; registers[REG_A0] = status; cleanup(); }
     
     private String toHex(int value) { String hex = Integer.toHexString(value); while (hex.length() < 8) { hex = "0" + hex; } return "0x" + hex; }
@@ -483,7 +486,38 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             if (loadedLibraries.contains(libName)) { }
             else { if (loadLibrary(libName)) { if (midlet.debug) { midlet.print("Loaded library: " + libName, stdout, id, scope); } } else { midlet.print("Missing shared library: " + libName, stdout, id, scope); loaded = false; } }
         }
+        if (loaded) {
+            discoverInstalledLibraries();
+            applyPendingLibraryRelocations();
+        }
         return loaded;
+    }
+    private void discoverInstalledLibraries() {
+        // Some shipped shared objects omit DT_NEEDED even though they import
+        // symbols from sibling libraries (e.g. libinit.so -> libutil.so).
+        // Load installed /lib/*.so and /bin/*.so so their exports are visible
+        // to relocations of both the executable and other libraries.
+        String[] dirs = { "/lib/", "/bin/" };
+        for (int d = 0; d < dirs.length; d++) {
+            Vector files = midlet.listVfsFiles(dirs[d]);
+            for (int i = 0; i < files.size(); i++) {
+                String name = (String) files.elementAt(i);
+                if (name.endsWith(".so") && name.indexOf('/') < 0) { loadLibrary(name); }
+            }
+        }
+    }
+    private void applyPendingLibraryRelocations() {
+        for (int i = 0; i < loadedLibraries.size(); i++) {
+            String libName = (String) loadedLibraries.elementAt(i);
+            Hashtable pending = (Hashtable) pendingLibraryRelocations.get(libName);
+            if (pending == null) { continue; }
+            int rel = ((Integer) pending.get("rel")).intValue(), relsz = ((Integer) pending.get("relsz")).intValue(), relent = ((Integer) pending.get("relent")).intValue();
+            int jmprel = ((Integer) pending.get("jmprel")).intValue(), pltrelsz = ((Integer) pending.get("pltrelsz")).intValue(), pltrel = ((Integer) pending.get("pltrel")).intValue();
+            Vector symNames = (Vector) pending.get("symNames");
+            int loadBias = ((Integer) pending.get("loadBias")).intValue();
+            if (rel != 0 && relsz > 0) { applyLibraryRelocations(rel, relsz, relent, symNames, loadBias); }
+            if (jmprel != 0 && pltrelsz > 0) { applyLibraryRelocations(jmprel, pltrelsz, (pltrel == DT_RELA) ? 12 : 8, symNames, loadBias); }
+        }
     }
     private boolean loadLibrary(String libName) {
         if (loadedLibraries.contains(libName)) { return true; }
@@ -575,7 +609,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             }
             offset += 8;
         }
-        if (symtab == 0 || strtab == 0) { rollbackSharedObjectLoad(mappingCount, libraryCount); return false; }
+        if (symtab == 0 || strtab == 0) { pendingLibraryRelocations.remove(libName); rollbackSharedObjectLoad(mappingCount, libraryCount); return false; }
         
         // Register the exported symbols (st_shndx != 0, GLOBAL/WEAK) and the index->name mapping
         Hashtable libSyms = new Hashtable();
@@ -607,12 +641,16 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
 
         for (int i = 0; i < neededOffsets.size(); i++) {
             String needed = readString(memory, strtab + ((Integer) neededOffsets.elementAt(i)).intValue(), 256);
-            if (needed.length() > 0 && !loadedLibraries.contains(needed) && !loadLibrary(needed)) { rollbackSharedObjectLoad(mappingCount, libraryCount); return false; }
+            if (needed.length() > 0 && !loadedLibraries.contains(needed) && !loadLibrary(needed)) { pendingLibraryRelocations.remove(libName); rollbackSharedObjectLoad(mappingCount, libraryCount); return false; }
         }
         
-        // Apply the library's own relocations (.rel.dyn/.rela.dyn and .rel.plt/.rela.plt)
-        applyLibraryRelocations(rel, relsz, libRelent, symNames, loadBias);
-        if (jmprel != 0 && pltrelsz != 0) { applyLibraryRelocations(jmprel, pltrelsz, (pltrel == DT_RELA) ? 12 : 8, symNames, loadBias); }
+        // Defer the library's own relocations until every available shared
+        // object has been loaded: sibling libraries may omit DT_NEEDED.
+        Hashtable pending = new Hashtable();
+        pending.put("rel", new Integer(rel)); pending.put("relsz", new Integer(relsz)); pending.put("relent", new Integer(libRelent));
+        pending.put("jmprel", new Integer(jmprel)); pending.put("pltrelsz", new Integer(pltrelsz)); pending.put("pltrel", new Integer(pltrel));
+        pending.put("symNames", symNames); pending.put("loadBias", new Integer(loadBias));
+        pendingLibraryRelocations.put(libName, pending);
         return true;
     }
     private void rollbackSharedObjectLoad(int mappingCount, int libraryCount) {
@@ -717,10 +755,14 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         libc.put("opentty_waitpid", new Integer(createLibraryStub(LIB_PROC_WAITPID)));
         libc.put("opentty_shell", new Integer(createLibraryStub(LIB_PROC_SHELL)));
         libc.put("opentty_getenv", new Integer(createLibraryStub(LIB_PROC_GETENV)));
+        libc.put("opentty_setenv", new Integer(createLibraryStub(LIB_PROC_SETENV)));
+        libc.put("opentty_request", new Integer(createLibraryStub(LIB_PROC_REQUEST)));
         libc.put("lcdui_set_label", new Integer(createLibraryStub(LIB_UI_SET_LABEL)));
         libc.put("opentty_expand_env", new Integer(createLibraryStub(LIB_PROC_EXPAND_ENV)));
         libc.put("opentty_socket_reader_start", new Integer(createLibraryStub(LIB_SOCKET_READER_START)));
         libc.put("opentty_socket_reader_stop", new Integer(createLibraryStub(LIB_SOCKET_READER_STOP)));
+        libc.put("opentty_copy", new Integer(createLibraryStub(LIB_COPY)));
+        libc.put("opentty_getprop", new Integer(createLibraryStub(LIB_GETPROP)));
 
         // Extended string handling (qsort/bsearch live in res/lib/libc.s).
         libc.put("strstr",     new Integer(createLibraryStub(LIB_STRSTR)));
@@ -842,6 +884,8 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             case LIB_PROC_WAITPID - LIB_BASE: registers[REG_A0] = procWaitpid(registers[REG_A0], registers[REG_A1]); break;
             case LIB_PROC_SHELL - LIB_BASE: registers[REG_A0] = procShell(registers[REG_A0]); break;
             case LIB_PROC_GETENV - LIB_BASE: registers[REG_A0] = procGetenv(registers[REG_A0], registers[REG_A1], registers[REG_A2]); break;
+            case LIB_PROC_SETENV - LIB_BASE: registers[REG_A0] = procSetenv(registers[REG_A0], registers[REG_A1]); break;
+            case LIB_PROC_REQUEST - LIB_BASE: registers[REG_A0] = procRequest(registers[REG_A0], registers[REG_A1], registers[REG_A2], registers[REG_A3]); break;
             case LIB_UI_SET_LABEL - LIB_BASE: registers[REG_A0] = uiSetLabel(registers[REG_A0], registers[REG_A1]); break;
             case LIB_PROC_EXPAND_ENV - LIB_BASE: registers[REG_A0] = procExpandEnv(registers[REG_A0], registers[REG_A1], registers[REG_A2]); break;
             case LIB_GC - LIB_BASE: Runtime.getRuntime().gc(); registers[REG_A0] = 0; break;
@@ -850,6 +894,8 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             case LIB_MEM_USED - LIB_BASE: { Runtime r = Runtime.getRuntime(); registers[REG_A0] = (int) ((r.totalMemory() - r.freeMemory()) / 1024); break; }
             case LIB_SOCKET_READER_START - LIB_BASE: registers[REG_A0] = startSocketReader(registers[REG_A0], registers[REG_A1]); break;
             case LIB_SOCKET_READER_STOP - LIB_BASE: registers[REG_A0] = stopSocketReader(registers[REG_A0]); break;
+            case LIB_COPY - LIB_BASE: registers[REG_A0] = procCopy(registers[REG_A0], registers[REG_A1]); break;
+            case LIB_GETPROP - LIB_BASE: registers[REG_A0] = procGetprop(registers[REG_A0], registers[REG_A1], registers[REG_A2]); break;
             case LIB_STRSTR - LIB_BASE: registers[REG_A0] = libcStrstr(registers[REG_A0], registers[REG_A1]); break;
             case LIB_STRRCHR - LIB_BASE: registers[REG_A0] = libcStrrchr(registers[REG_A0], registers[REG_A1]); break;
             case LIB_STRCASECMP - LIB_BASE: registers[REG_A0] = libcStrcasecmp(registers[REG_A0], registers[REG_A1], -1); break;
@@ -1039,16 +1085,18 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
                 else if (child.getELF().load(new ByteArrayInputStream(data))) { child.getELF().run(); }
                 else { child.exitStatus = 8; }
             } catch (Throwable e) { child.exitStatus = 1; }
-            if (midlet.sys.containsKey(childPid)) {
-                Displayable dying = child.screen;
-                child.exited = true;
-                midlet.exited.put(childPid, child);
-                midlet.sys.remove(childPid);
-                if (dying != null) { midlet.screenClosed(dying); }
-            }
+            if (midlet.sys.containsKey(childPid)) { noteProcessExited(childPid, child); }
         }}).start();
         if (pidOut != 0 && pidOut >= 0 && pidOut + 3 < memory.length) { try { writeIntLE(memory, pidOut, Integer.parseInt(childPid)); } catch (NumberFormatException e) { } }
         try { return Integer.parseInt(childPid); } catch (NumberFormatException e) { return -1; }
+    }
+    private void noteProcessExited(String childPid, Process child) {
+        if (childPid == null || child == null) { return; }
+        Displayable dying = child.screen;
+        child.exited = true;
+        midlet.exited.put(childPid, child);
+        if (midlet.sys.containsKey(childPid)) { midlet.sys.remove(childPid); }
+        if (dying != null) { midlet.screenClosed(dying); }
     }
     private int procWaitpid(int childPid, int statusPtr) {
         String key = String.valueOf(childPid);
@@ -1071,12 +1119,94 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             return result instanceof Double ? ((Double) result).intValue() : 0;
         } catch (Exception e) { return -1; }
     }
+    private byte[] procReadAll(String path) throws Exception {
+        InputStream is = null;
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            is = midlet.getInputStream(path, scope);
+            if (is == null) { return null; }
+            byte[] buffer = new byte[1024];
+            int count;
+            while ((count = is.read(buffer)) != -1) { out.write(buffer, 0, count); }
+            return out.toByteArray();
+        } finally {
+            if (is != null) { try { is.close(); } catch (Exception e) { } }
+        }
+    }
+    private int procCopy(int srcPtr, int destPtr) {
+        if (srcPtr == 0 || destPtr == 0) { return -22; }
+        String src = uiString(srcPtr), dest = uiString(destPtr);
+        if (src.length() == 0 || dest.length() == 0) { return -22; }
+        try {
+            byte[] data = procReadAll(src);
+            if (data == null) { return 127; }
+            return midlet.write(midlet.joinpath(dest, scope), data, id, scope);
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+    private int procGetprop(int keyPtr, int buffer, int size) {
+        if (keyPtr == 0 || buffer == 0 || size <= 0) { return -22; }
+        String key = uiString(keyPtr);
+        if (key.length() == 0) { return -22; }
+        String value = key.charAt(0) == '/' ? System.getProperty(key.substring(1)) : midlet.getAppProperty(key);
+        if (value == null || value.length() == 0) { return -1; }
+        libcWriteCStringN(buffer, value, size);
+        return value.length();
+    }
     private int procGetenv(int keyPtr, int buffer, int size) {
         if (keyPtr == 0 || buffer == 0 || size <= 0) { return -22; }
-        Object value = scope == null ? null : scope.get(uiString(keyPtr));
+        String key = uiString(keyPtr);
+        Object value = scope == null ? null : scope.get(key);
+        if (value == null && midlet != null && midlet.attributes != null) { value = midlet.attributes.get(key); }
         String text = value == null ? "" : String.valueOf(value);
         libcWriteCStringN(buffer, text, size);
         return text.length();
+    }
+    private int procSetenv(int keyPtr, int valuePtr) {
+        if (keyPtr == 0) { return -22; }
+        String key = uiString(keyPtr);
+        if (key.length() == 0) { return -22; }
+        if (valuePtr == 0) {
+            if (scope != null) { scope.remove(key); }
+            if (midlet != null && midlet.attributes != null) { midlet.attributes.remove(key); }
+            return 0;
+        }
+        String value = uiString(valuePtr);
+        if (scope != null) { scope.put(key, value); }
+        if (midlet != null && midlet.attributes != null) { midlet.attributes.put(key, value); }
+        return 0;
+    }
+    private int procRequest(int targetPtr, int payloadPtr, int argPtr, int outBuf) {
+        if (targetPtr == 0 || payloadPtr == 0) { return -22; }
+        String target = uiString(targetPtr);
+        String payload = uiString(payloadPtr);
+        Object arg = argPtr == 0 ? null : uiString(argPtr);
+        if (midlet == null || !midlet.sys.containsKey(target)) { return -3; }
+        Object obj = midlet.sys.get(target);
+        if (!(obj instanceof Process)) { return -3; }
+        Process process = (Process) obj;
+        if (process.lua == null || process.handler == null) { return -38; }
+        Lua lua = (Lua) process.lua;
+        Vector args = new Vector();
+        args.addElement(payload);
+        args.addElement(arg);
+        args.addElement(scope);
+        args.addElement(pid);
+        args.addElement(new Double(id));
+        try {
+            Object response = ((Lua.LuaFunction) process.handler).call(args);
+            if (outBuf != 0) {
+                int outSize = getSyscallParam(4);
+                String text = response == null ? "" : String.valueOf(response);
+                if (outSize > 0) { libcWriteCStringN(outBuf, text, outSize); }
+                return text.length();
+            }
+            if (response instanceof Double) { return ((Double) response).intValue(); }
+            return response == null ? 0 : 1;
+        } catch (Throwable e) {
+            return -1;
+        }
     }
     private int procExpandEnv(int textPtr, int buffer, int size) {
         if (textPtr == 0 || buffer == 0 || size <= 0) { return -22; }
@@ -1086,7 +1216,9 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             int start = ++i;
             while (i < text.length() && ((text.charAt(i) >= 'A' && text.charAt(i) <= 'Z') || (text.charAt(i) >= 'a' && text.charAt(i) <= 'z') || (text.charAt(i) >= '0' && text.charAt(i) <= '9') || text.charAt(i) == '_')) { i++; }
             if (start == i) { out.append('$'); i--; continue; }
-            Object value = scope == null ? null : scope.get(text.substring(start, i));
+            String key = text.substring(start, i);
+            Object value = scope == null ? null : scope.get(key);
+            if (value == null && midlet != null && midlet.attributes != null) { value = midlet.attributes.get(key); }
             if (value != null) { out.append(String.valueOf(value)); }
             i--;
         }
@@ -1628,8 +1760,8 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         int kb = midlet.memory_size;
         midlet.print("elf: not enough memory allocated for this program (" + kb + " KB).\n"
             + "Increase the guest RAM and run it again, for example:\n"
-            + "  lua -e \"print(os.request(1, 'memory', 1024))\"\n"
-            + "then check with `memelf` (values are in KB, minimum 512).", stdout, id, scope);
+            + "  memelf 1024\n"
+            + "(values are in KB, minimum 512).", stdout, id, scope);
     }
     private int libcMalloc(int n) {
         if (n <= 0) { n = 8; }
@@ -2023,9 +2155,12 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             int instructionCount = 0;
             while (running && pc < memory.length - 3 && midlet.sys.containsKey(pid)) {
                 if (instructionCount++ > 200000000) {
-                    if (midlet.debug) midlet.print("DEBUG: Stopping after 200000000 instructions", stdout, id, scope);
+                    midlet.print("ELF instruction limit reached", stdout, id, scope);
+                    registers[REG_A0] = 124;
+                    running = false;
                     break;
                 }
+                if ((instructionCount & 0xFFFF) == 0) { Thread.yield(); }
 
                 // Check pending signals
                 checkPendingSignals();
@@ -2064,13 +2199,13 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         } 
         finally { 
             if (midlet.debug) midlet.print("=== ELF FINALLY DEBUG ===", stdout, id, scope);
-            if (!uiWaiting) { executeFiniFunctions(); cleanup(); }
+            if (!uiWaiting && memory != null) { executeFiniFunctions(); }
+            cleanup();
         }
 
         ITEM.put("status", new Double(0));
         return ITEM;
     }
-
 
     private int fetchInstruction(int addr) { return readIntLE(memory, addr); }
     // ===== RV32IM Core =====
@@ -2267,7 +2402,8 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
     }
     // RISC-V compilers emit gp-relative accesses to small globals (__sdata/
     // __sbss). The guest _start does not initialise x3, so copy st_value of
-    // __global_pointer$ from the static symbol table into gp.
+    // __global_pointer$ from the static symbol table into gp. Without this,
+    // globals in larger programs (c4, c4cc, busybox) are read back as zero.
     private void initializeGlobalPointer(byte[] elfData, int shoff, int shnum, int shentsize) {
         for (int i = 0; i < shnum; i++) {
             int header = shoff + i * shentsize;
@@ -2359,8 +2495,8 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         int maxSym = elfInfo.containsKey("nchain") ? ((Integer) elfInfo.get("nchain")).intValue() : 4096;
         if (maxSym <= 0 || maxSym > 4096) { maxSym = 4096; }
         for (int dynSymCount = 0; dynSymCount < maxSym; dynSymCount++) {
-            int st_name = readIntLE(memory, symOffset), st_value = readIntLE(memory, symOffset + 4), st_size = readIntLE(memory, symOffset + 8), st_info = memory[symOffset + 12] & 0xFF;
-            if (dynSymCount > 0 && st_name == 0 && st_value == 0 && st_size == 0 && st_info == 0) { break; }
+            int st_name = readIntLE(memory, symOffset), st_value = readIntLE(memory, symOffset + 4), st_size = readIntLE(memory, symOffset + 8), st_info = memory[symOffset + 12] & 0xFF, st_shndx = readShortLE(memory, symOffset + 14) & 0xFFFF;
+            if (dynSymCount > 0 && st_name == 0 && st_value == 0 && st_size == 0 && st_info == 0 && st_shndx == 0) { break; }
             
             String symName = (st_name == 0) ? "" : readString(memory, dynstrAddr + st_name, 256);
             if (symName == null) { break; }
@@ -2368,9 +2504,14 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             dynSymNames.addElement(symName);
             Hashtable symInfo = new Hashtable();
             symInfo.put("value", new Integer(st_value)); symInfo.put("size", new Integer(st_size)); symInfo.put("info", new Integer(st_info));
+            symInfo.put("shndx", new Integer(st_shndx));
             symInfo.put("binding", new Integer((st_info >> 4) & 0xF)); symInfo.put("type", new Integer(st_info & 0xF));
             
-            dynamicSymbols.put(symName, symInfo);
+            // On RISC-V an undefined dynsym entry can carry the address of the
+            // local canonical PLT stub (st_shndx == SHN_UNDEF, st_value != 0).
+            // Recording it would make JUMP_SLOT relocations point back at the
+            // PLT stub itself, causing an endless jump-to-self loop at runtime.
+            if (st_shndx != 0) { dynamicSymbols.put(symName, symInfo); }
             
             symOffset += symentSize;
         }
@@ -2737,6 +2878,12 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             case SYS_UNAME:
                 handleUname();
                 break;
+            case SYS_SETHOSTNAME:
+                handleSethostname();
+                break;
+            case SYS_GETHOSTNAME:
+                handleGethostname();
+                break;
                 
             case SYS_FCNTL:
                 handleFcntl();
@@ -2863,21 +3010,6 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
     // |
     // | Kernel
     // | (Process)
-    private Vector cloneVectorShallow(Vector v) {
-        Vector n = new Vector();
-        if (v == null) return n;
-        for (int i = 0; i < v.size(); i++) { n.addElement(v.elementAt(i)); }
-        return n;
-    }
-    private Hashtable cloneHashtable(Hashtable h) {
-        Hashtable n = new Hashtable();
-        if (h == null) return n;
-        for (Enumeration e = h.keys(); e.hasMoreElements(); ) {
-            Object k = e.nextElement();
-            n.put(k, h.get(k));
-        }
-        return n;
-    }
     private void handleExecve() {
         int pathAddr = registers[REG_A0], argvAddr = registers[REG_A1], envpAddr = registers[REG_A2];
         if (pathAddr < 0 || pathAddr >= memory.length) { registers[REG_A0] = -1; return; }
@@ -2982,7 +3114,7 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             if (target != null) {
                 Displayable dying = target.screen;
                 if (target.elf != null) { target.elf.kill(); }
-                else { midlet.sys.remove(targetPid); midlet.screenClosed(dying); }
+                else { midlet.sys.remove(targetPid); if (dying != null) { midlet.screenClosed(dying); } }
             } else { midlet.sys.remove(targetPid); }
             registers[REG_A0] = 0;
             return;
@@ -3007,7 +3139,8 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         else { registers[REG_A0] = -22; }
     }
     // |
-    private void handleExit() { running = false; cleanup(); }
+    // Let run()'s finally execute shared-library destructors before cleanup().
+    private void handleExit() { running = false; }
     private void cleanup() {
         if (cleaned) { return; }
         cleaned = true;
@@ -3043,8 +3176,6 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
         }
 
         boolean hadScreen = proc != null && proc.screen != null;
-        fileDescriptors.clear(); socketDescriptors.clear(); allocatedBlocks.clear(); jmpBufs.clear();
-        uiObjects.clear(); uiHandles.clear(); uiEvents.removeAllElements(); uiWaiting = false;
         Displayable dying = proc != null ? proc.screen : null;
         fileDescriptors.clear(); socketDescriptors.clear(); allocatedBlocks.clear(); jmpBufs.clear();
         uiObjects.clear(); uiHandles.clear(); uiEvents.removeAllElements(); uiWaiting = false;
@@ -4725,12 +4856,12 @@ public class ELF implements CommandListener, ItemCommandListener, ItemStateListe
             return;
         }
 
-        String sysname = "Linux";
-        String nodename = "opentty";
-        String release = "3.2.0";
+        String sysname = "OpenTTY";
+        String nodename = midlet.read("/etc/hostname", scope);
+        String release = midlet.getAppProperty("MIDlet-Version");
         String version = "#1 " + midlet.build;
         String machine = "riscv32";
-        String domainname = "";
+        String domainname = System.getProperty("microedition.configuration");
         
         writeString(memory, buf, sysname, 65);
         writeString(memory, buf + 65, nodename, 65);
