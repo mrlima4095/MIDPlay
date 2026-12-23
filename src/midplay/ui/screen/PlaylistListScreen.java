@@ -29,8 +29,8 @@ public final class PlaylistListScreen extends BaseList {
   private int loadMoreIndex = -1;
   private int localPage = 0;
   private final String baseTitle;
-  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 10);
-  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 11);
+  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 11);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 10);
 
   public PlaylistListScreen(String title, Playlists items, Navigator navigator) {
     this(title, items, navigator, null, null);
@@ -160,6 +160,7 @@ public final class PlaylistListScreen extends BaseList {
     if (next > maxPage) next = 0;
     localPage = next;
     populateItems();
+    Utils.clampAndSelect(this, 0);
   }
 
   private void addAllToQueue() {

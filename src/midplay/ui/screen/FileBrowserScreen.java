@@ -61,7 +61,7 @@ public final class FileBrowserScreen extends BaseList {
   private int loadKey = 0;
   private int page = 0;
   private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 11);
-  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 12);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 10);
   private final DirectorySelectionListener directorySelectionListener;
   private final Command selectDirectoryCommand;
   private final Command renameCommand;

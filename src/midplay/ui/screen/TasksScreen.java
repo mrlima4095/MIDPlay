@@ -43,8 +43,8 @@ public final class TasksScreen extends List implements CommandListener {
   private int filter = FILTER_ALL;
   private String searchQuery = "";
   private int page = 0;
-  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 13);
-  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 14);
+  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 11);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 10);
 
   public TasksScreen(Navigator navigator) {
     super(Lang.tr("task.title"), List.IMPLICIT);

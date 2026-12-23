@@ -31,7 +31,7 @@ public final class DownloadsScreen extends BaseList {
   private Track[] pageTracks = new Track[0];
   private int pageStart = 0;
   private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 11);
-  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 12);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 10);
   private final Command selectMultipleCommand =
       new Command(Lang.tr("action.select"), Command.SCREEN, 1);
   private final Command lyricsCommand = Commands.playerLyrics();

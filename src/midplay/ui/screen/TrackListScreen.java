@@ -40,8 +40,8 @@ public class TrackListScreen extends BaseList {
   private int page = 0;
   private Track[] pageTracks = new Track[0];
   private int[] pageIndices = new int[0];
-  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 10);
-  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 11);
+  private final Command nextPageCommand = new Command(Lang.tr("page.next"), Command.SCREEN, 11);
+  private final Command prevPageCommand = new Command(Lang.tr("page.prev"), Command.SCREEN, 10);
 
   public TrackListScreen(String title, Tracks items, Navigator navigator) {
     this(title, items, navigator, null);
