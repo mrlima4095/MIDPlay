@@ -104,6 +104,54 @@ public final class YoutubeResultsScreen extends BaseList {
                       public void run() {
                         Vector found = YoutubeApi.parseVideos(response);
                         if (found.size() == 0) {
+                          openS60Json(navigator, term);
+                          return;
+                        }
+                        String continuation = YoutubeApi.parseNextContinuation(response);
+                        String next =
+                            continuation.length() > 0
+                                ? YoutubeApi.searchContinuationUrl(term, continuation)
+                                : "";
+                        YoutubeSearchHistoryManager.getInstance().record(term);
+                        navigator.forward(
+                            new YoutubeResultsScreen(
+                                navigator,
+                                term,
+                                Lang.tr("youtube.results", term),
+                                found,
+                                next,
+                                YoutubeApi.searchUrl(term),
+                                false,
+                                1));
+                      }
+                    });
+              }
+
+              public void onError(final Exception e) {
+                navigator.callSerially(
+                    new Runnable() {
+                      public void run() {
+                        openS60Json(navigator, term);
+                      }
+                    });
+              }
+            }));
+  }
+
+  /** S60Tube JSON fallback used when the compact YouTube search proxy is unavailable. */
+  private static void openS60Json(final Navigator navigator, final String term) {
+    final String url = YoutubeApi.searchS60JsonUrl(term, 1);
+    navigator.showLoadingAlert(Lang.tr("youtube.loading"));
+    MIDPlay.startOperation(
+        new HttpTextOperation(
+            url,
+            new HttpTextOperation.Listener() {
+              public void onText(final String response) {
+                navigator.callSerially(
+                    new Runnable() {
+                      public void run() {
+                        Vector found = YoutubeApi.parseVideos(response);
+                        if (found.size() == 0) {
                           openHtml(navigator, term);
                           return;
                         }
@@ -114,8 +162,8 @@ public final class YoutubeResultsScreen extends BaseList {
                                 term,
                                 Lang.tr("youtube.results", term),
                                 found,
-                                YoutubeApi.searchUrl(term, 2),
-                                YoutubeApi.searchUrl(term),
+                                YoutubeApi.searchS60JsonUrl(term, 2),
+                                url,
                                 true,
                                 2));
                       }
@@ -133,7 +181,7 @@ public final class YoutubeResultsScreen extends BaseList {
             }));
   }
 
-  /** HTML fallback used when the JSON search endpoint cannot be reached. */
+  /** HTML fallback used when the JSON search endpoints cannot be reached. */
   private static void openHtml(final Navigator navigator, final String term) {
     final String url = YoutubeApi.searchHtmlUrl(term);
     navigator.showLoadingAlert(Lang.tr("youtube.loading"));
@@ -301,12 +349,21 @@ public final class YoutubeResultsScreen extends BaseList {
       if (end) {
         nextPageUrl = "";
       } else {
-        nextPageUrl = YoutubeApi.searchUrl(query, page);
+        nextPageUrl = YoutubeApi.searchS60JsonUrl(query, page);
         page++;
         seenUrls.put(nextPageUrl, nextPageUrl);
       }
     } else {
-      String newNext = YoutubeApi.parseNextPageUrl(response);
+      String newNext;
+      if (response != null && response.trim().startsWith("{")) {
+        String continuation = YoutubeApi.parseNextContinuation(response);
+        newNext =
+            continuation.length() > 0
+                ? YoutubeApi.searchContinuationUrl(query, continuation)
+                : "";
+      } else {
+        newNext = YoutubeApi.parseNextPageUrl(response);
+      }
       end =
           newNext.length() == 0
               || added == 0

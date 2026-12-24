@@ -58,6 +58,12 @@ public class Configuration {
   public static final String DEFAULT_YOUTUBE_URL = "http://s60tube.io.vn";
 
   /**
+   * Compact YouTube search proxy used before S60Tube. S60Tube's search backend often answers 500,
+   * while the proxy reads YouTube's public search server-side and returns only the video rows.
+   */
+  public static final String DEFAULT_YOUTUBE_SEARCH_URL = "http://opentty.fun/web/youtube.php";
+
+  /**
    * Country used by the S60Tube search API. Empty means the site default; otherwise it is an ISO
    * 3166-1 alpha-2 code such as {@code BR}. The public HTML search ignores this, so MIDPlay reads
    * the JSON search endpoint instead.

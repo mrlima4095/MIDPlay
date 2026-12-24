@@ -35,14 +35,38 @@ public final class YoutubeApi {
   }
 
   public static String searchUrl(String query) {
-    return searchUrl(query, 1);
+    return searchProxyUrl(query, "", 1);
+  }
+
+  /** Fetches the next result page using the opaque continuation id returned by the proxy. */
+  public static String searchContinuationUrl(String query, String continuation) {
+    return searchProxyUrl(query, continuation, 1);
   }
 
   /**
-   * JSON search endpoint of S60Tube. Unlike the public HTML page, this API accepts the country
-   * stored in the YouTube settings, so results follow the selected country.
+   * Compact search proxy backed by YouTube's public search page. S60Tube's own search backend
+   * intermittently returns HTTP 500 or an empty list, so the proxy is tried first; the S60Tube
+   * JSON/HTML endpoints remain as fallbacks.
    */
-  public static String searchUrl(String query, int page) {
+  private static String searchProxyUrl(String query, String continuation, int page) {
+    StringBuffer url = new StringBuffer(Configuration.DEFAULT_YOUTUBE_SEARCH_URL);
+    if (continuation != null && continuation.length() > 0) {
+      url.append("?cont=").append(Utils.urlEncode(continuation));
+      return url.toString();
+    }
+    url.append("?q=").append(Utils.urlEncode(query == null ? "" : query));
+    String region = SettingsManager.getInstance().getYoutubeRegion();
+    if (region != null && region.length() > 0) {
+      url.append("&region=").append(Utils.urlEncode(region));
+    }
+    if (page > 1) {
+      url.append("&page=").append(page);
+    }
+    return url.toString();
+  }
+
+  /** S60Tube JSON search endpoint, kept as a fallback when the proxy cannot be reached. */
+  public static String searchS60JsonUrl(String query, int page) {
     StringBuffer url = new StringBuffer(baseUrl());
     url.append("/api/v1/search?q=").append(Utils.urlEncode(query == null ? "" : query));
     String region = SettingsManager.getInstance().getYoutubeRegion();
@@ -88,8 +112,8 @@ public final class YoutubeApi {
   }
 
   /**
-   * Parses a search response. The JSON search endpoint and the public HTML page are both accepted
-   * so the client keeps working if one of them is unavailable.
+   * Parses a search response. The compact search proxy, S60Tube's JSON endpoint and the public
+   * HTML page are all accepted so the client keeps working if one backend is unavailable.
    */
   public static Vector parseVideos(String body) {
     if (body == null || body.length() == 0) {
@@ -99,10 +123,28 @@ public final class YoutubeApi {
     while (from < body.length() && isSpace(body.charAt(from))) {
       from++;
     }
-    if (from < body.length() && body.charAt(from) == '[') {
+    if (from < body.length() && (body.charAt(from) == '[' || body.charAt(from) == '{')) {
       return parseJsonVideos(body);
     }
     return parseHtmlVideos(body);
+  }
+
+  /** Returns the opaque continuation id from a search-proxy response, or an empty string. */
+  public static String parseNextContinuation(String body) {
+    if (body == null) {
+      return "";
+    }
+    String trimmed = body.trim();
+    if (trimmed.length() == 0 || trimmed.charAt(0) != '{') {
+      return "";
+    }
+    try {
+      JSONObject response = JSON.getObject(trimmed);
+      String token = response.getString("nx", "");
+      return token == null ? "" : token.trim();
+    } catch (Exception e) {
+      return "";
+    }
   }
 
   /**
@@ -173,9 +215,17 @@ public final class YoutubeApi {
     return c == ' ' || c == '\n' || c == '\r' || c == '\t';
   }
 
-  private static Vector parseJsonVideos(String json) {    Vector result = new Vector();
+  private static Vector parseJsonVideos(String json) {
+    Vector result = new Vector();
     try {
-      JSONArray items = JSON.getArray(json);
+      String trimmed = json.trim();
+      JSONArray items;
+      if (trimmed.length() > 0 && trimmed.charAt(0) == '{') {
+        JSONObject response = JSON.getObject(trimmed);
+        items = response.getNullableArray("r");
+      } else {
+        items = JSON.getArray(trimmed);
+      }
       if (items == null) {
         return result;
       }
