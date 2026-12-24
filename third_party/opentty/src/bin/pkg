@@ -43,6 +43,7 @@ if arg[1] == "install" then
         if pkg.canvas == true then
             if java.midlet.lite ~= false or graphics.canvas == nil then
                 note(":: package " .. pkg_name .. " requires the OpenTTY Graphics API build")
+                return false
             end 
         end
         if pkg.depends then
@@ -81,7 +82,7 @@ if arg[1] == "install" then
             note(":: error installing " .. pkg_name .. ": " .. tostring(err))
             return false
         end
-        note(":: installed " .. pkg_name)
+        note(":: installed " .. pkg.here)
         return true
     end
 

@@ -234,3 +234,23 @@
 [2026-1.19-04x64]	Release 1.19
 [2026-1.19.1-04x65]	1.19.1 Suite Case
 [2026-1.19.1-04x66]	Build #466 - Fonts no longer crash the canvas apps on phones that have no font for a combination: Font.getFont, Graphics.setFont and StringItem.setFont now degrade (drop the face, then the style, then the size, else the default font) instead of throwing IllegalArgumentException, which is what killed canvasdemo/clock/snake at "monospace medium"; canvasdemo floors the score with the modulo trick instead of the optional math rock (its first paddle hit crashed with "Attempt to call a non-function value") and dns does the same
+[2026-1.19.1-04x67]	Build #467 - ELF: added getuid, opentty_copy (path-to-path io.copy) and opentty_getprop for MIDlet/System properties
+[2026-1.19.1-04x68]	Build #468 - ELF: wait4 now blocks until the child is reaped instead of spinning while it is still running, which froze busybox/c4/brainfuck in the foreground and left background processes alive; failed ELF loads no longer leave a running process, and the instruction limit now ends with a timeout status
+[2026-1.19.1-04x69]	Build #469 - ELF: wait4 no longer blocks on the UI thread; live children report ECHILD immediately so foreground wait loops cannot freeze the screen and background processes terminate
+[2026-1.19.1-04x70]	Build #470 - ELF: wait4 blocks only outside the UI thread and reaps before checking live children, so background fork/wait jobs terminate without freezing the foreground; added wall-clock limits for guest infinite loops
+[2026-1.19.1-04x71]	Build #471 - ELF: removed the raw wait4 syscall and wall-clock limits that could break startup; fork/clone remain and child status uses opentty_waitpid
+[2026-1.19.1-04x72]	Build #472 - ELF: disabled clone/fork again and restored the pre-fork wait4 stub so guest wait loops cannot clone the emulator or leave background processes alive
+[2026-1.19.1-04x73]	Build #473 - ELF: removed clone/fork and wait4 syscall dispatch entirely so guest process creation and waiting report ENOSYS instead of freezing the UI thread or leaving background processes alive
+[2026-1.19.1-04x74]	Build #474 - ELF: initialise gp from __global_pointer$ so gp-relative globals work in c4/c4cc/busybox (use memelf 1024 for their 60 KB pools); rebuilt hello-lcdui for the RISC-V ABI and made its alert show with a next screen and a proper event loop
+[2026-1.19.1-04x75]	Build #475 - ELF: default guest RAM is now 1024 KB so c4/c4cc and other 60 KB-pool apps work without running memelf first
+[2026-1.19.1-04x76]	Build #476 - ELF: default guest RAM is now 4096 KB (matching the value used to compile hello-lcdui), so no manual memelf setup is needed for c4/c4cc; hello-lcdui Close now exits the process with a clean RISC-V exit syscall
+[2026-1.19.1-04x77]	Build #477 - c4cc: emit the current RISC-V syscall ABI in generated ELFs (exit=93, read=63, write=64, close=57, open->openat with AT_FDCWD) so compiled programs terminate instead of running forever on the UI thread
+[2026-1.19.1-04x78]	Build #478 - ELF: fix canonical PLT self-loops and resolve sibling shared-library imports, let constructors/destructors finish before cleanup and on kill; c4cc: accept int main(int argc, char **argv); rebuild libinit.so with DT_NEEDED
+[2026-1.19.1-04x79]	ELF: name ELF processes after their executable basename by default and call opentty_setproc("name", ...) in all 1.19.1 catalog ELF apps so ps/task manager show c4cc, c4, elflife, etc. instead of generic elf
+[2026-1.19.1-04x80]	ELF: sync res/lib/opentty.h socket syscalls with the Linux RISC-V ABI and rebuild nc2/tcp-echo/udp-echo; keep the JVM and Lua test suites green before the 1.19.1 release
+[2026-1.19.1-04x81]	ELF: reset default guest RAM to 512 KB; increase it on demand with memelf <kb> (the memory-exhaustion hint now points to memelf)
+[2026-1.19.1-04x82] Release 1.19.1
+[2026-1.19.1-04x83] 1.19.2 Suite Case
+[2026-1.19.2-04x84]	First boot asks for hostname (no default /etc/hostname in JAR); lite build omits LuaCanvas; dead VFS archive code removed; LuaFunction reuses Runnable roles
+[2026-1.19.2-04x85]	ELF: add audio/push/http/io.setstdout/java/java.midlet and real GCF TCP ABI wrappers; mirror Full.java and document in CHANGELOG.md
+[2026-1.19.2-04x86] ELF: add su

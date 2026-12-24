@@ -651,7 +651,7 @@ public class Lua {
                     return postfix(callMethod(self, varName, fn, methodName, scope), scope);
                 }
 
-                throw new Exception("method '" + methodName + "' not found " + (self instanceof Hashtable ? "in table: " + varName : "for type: " + type(self)));
+                throw new Exception("method '" + methodName + "' not found " + (self instanceof Hashtable ? "in table: " + varName : "for type: " + Lua.type(self)));
             }
             else {
                 if (peek().type == ASSIGN) {
@@ -868,7 +868,7 @@ public class Lua {
                         
                         if (tableObj instanceof Hashtable) {
                             Hashtable table = (Hashtable) tableObj;
-                            Vector list = toVector(table);
+                            Vector list = Lua.toVector(table);
                             
                             for (int idx = currentIndex; idx < list.size(); idx++) {
                                 Object item = list.elementAt(idx);
@@ -1333,7 +1333,7 @@ public class Lua {
 
         if (hasAnyMeta(left, right, "__lt")) { return isTruthy(metaBinary("__lt", left, right)); }
 
-        throw new Exception("attempt to compare " + type(left) + " with " + type(right));
+        throw new Exception("attempt to compare " + Lua.type(left) + " with " + Lua.type(right));
     }
     private boolean luaLessEqual(Object left, Object right) throws Exception {
         if (left instanceof Double && right instanceof Double) { return ((Double) left).doubleValue() <= ((Double) right).doubleValue(); }
@@ -1343,7 +1343,7 @@ public class Lua {
         // Lua's `a <= b` falls back to `not (b < a)` when only __lt exists
         if (hasAnyMeta(left, right, "__lt")) { return !isTruthy(metaBinary("__lt", right, left)); }
 
-        throw new Exception("attempt to compare " + type(left) + " with " + type(right));
+        throw new Exception("attempt to compare " + Lua.type(left) + " with " + Lua.type(right));
     }
     // |
     // Strings
@@ -1469,7 +1469,7 @@ public class Lua {
                 consume(COLON);
                 String method = (String) consume(IDENTIFIER).value;
                 Object function = value == null ? null : fieldValue(value, method);
-                if (function == null && suppress == 0) { throw new Exception("method '" + method + "' not found for type: " + type(value)); }
+                if (function == null && suppress == 0) { throw new Exception("method '" + method + "' not found for type: " + Lua.type(value)); }
                 value = callMethod(value, null, function, method, scope);
             }
             else if (type == LPAREN || type == STRING || type == LBRACE) { value = callFunctionObject(value, scope); }
@@ -1500,7 +1500,7 @@ public class Lua {
                     String method = (String) consume(IDENTIFIER).value;
 
                     Object func = base == null ? null : fieldValue(base, method);
-                    if (func == null && suppress == 0) { throw new Exception("method '" + method + "' not found for type: " + type(base)); }
+                    if (func == null && suppress == 0) { throw new Exception("method '" + method + "' not found for type: " + Lua.type(base)); }
 
                     base = callMethod(base, null, func, method, scope);
                 }
@@ -1515,7 +1515,7 @@ public class Lua {
             if (val instanceof Double) { return luaNumber(-((Double) val).doubleValue()); }
             if (hasMeta(val, "__unm")) { return callMeta("__unm", new Object[] { val }); }
             if (suppress > 0) { return null; }
-            throw new RuntimeException("attempt to perform arithmetic on a " + type(val) + " value");
+            throw new RuntimeException("attempt to perform arithmetic on a " + Lua.type(val) + " value");
         }
         else if (current.type == NOT) { consume(NOT); return new Boolean(!isTruthy(firstValue(exponentiation(scope)))); } 
         else if (current.type == LPAREN) { consume(LPAREN); Object value = expression(scope); consume(RPAREN); return postfix(value, scope); } 
@@ -1686,8 +1686,8 @@ public class Lua {
             if (mt instanceof Hashtable) { Object index = ((Hashtable) mt).get("__index"); if (index instanceof Hashtable || index instanceof LuaFunction) { return index; } }
         }
 
-        String kind = type(obj);
-        return kind.equals("string") ? globals.get("string") : kind.equals("table") ? globals.get("table") : kind.equals("stream") ? globals.get("io") : kind.equals("connection") || kind.equals("server") ? globals.get("socket") : kind.equals("screen") || kind.equals("image") ? globals.get("graphics") : obj;
+        String type = Lua.type(obj);
+        return type.equals("string") ? globals.get("string") : type.equals("table") ? globals.get("table") : type.equals("stream") ? globals.get("io") : type.equals("connection") || type.equals("server") ? globals.get("socket") : type.equals("screen") || type.equals("image") ? globals.get("graphics") : obj;
     }
     // | (Metatables)
     // | (Metatables live in the table itself under "__metatable": no registry, no per-table leak)
@@ -1696,27 +1696,28 @@ public class Lua {
         int size = table.size() - (table.containsKey("__metatable") ? 1 : 0);
         return size < 0 ? 0 : size;
     }
-    // Shared Lua value helpers. They live on the outer class because CLDC
-    // compilers only allow static members on top-level classes.
-    public static String type(Object item) { return typeValue(item); }
-    private static String typeValue(Object item) { return item == null || item == LUA_NIL ? "nil" : item instanceof String ? "string" : item instanceof Double ? "number" : item instanceof Boolean ? "boolean" : item instanceof LuaFunction ? "function" : item instanceof Hashtable ? (isScreenTable(item) ? "screen" : "table") : item instanceof InputStream || item instanceof OutputStream || item instanceof StringBuffer || item instanceof StringItem ? "stream" : item instanceof SocketConnection || item instanceof StreamConnection ? "connection" : item instanceof ServerSocketConnection ? "server" : item instanceof Displayable || item instanceof Canvas ? "screen" : item instanceof Image ? "image" : item instanceof Command ? "button" : item instanceof Player ? "audio" : "userdata"; }
-    public static boolean isListTable(Hashtable table) {
-        if (table == null) { return false; }
-        else if (table.isEmpty()) { return true; }
-        int size = luaLength(table);
-        for (int i = 1; i <= size; i++) {
-            if (!table.containsKey(new Double(i))) { return false; }
+    // CLDC-safe static helpers (shared with inner class LuaFunction).
+    public static String type(Object item) { return item == null || item == LUA_NIL ? "nil" : item instanceof String ? "string" : item instanceof Double ? "number" : item instanceof Boolean ? "boolean" : item instanceof LuaFunction ? "function" : item instanceof Hashtable ? (isScreenTable(item) ? "screen" : "table") : item instanceof InputStream || item instanceof OutputStream || item instanceof StringBuffer || item instanceof StringItem ? "stream" : item instanceof SocketConnection || item instanceof StreamConnection ? "connection" : item instanceof ServerSocketConnection ? "server" : item instanceof Displayable || item instanceof Canvas ? "screen" : item instanceof Image ? "image" : item instanceof Command ? "button" : item instanceof Player ? "audio" : "userdata"; }
+        public static boolean isListTable(Hashtable table) {
+            if (table == null) { return false; }
+            else if (table.isEmpty()) { return true; }
+
+            int size = luaLength(table);
+            for (int i = 1; i <= size; i++) {
+                if (!table.containsKey(new Double(i))) { return false; }
+            }
+            for (Enumeration e = table.keys(); e.hasMoreElements();) {
+                Object key = e.nextElement();
+                if ("__metatable".equals(key)) { continue; }
+                if (!(key instanceof Double)) { return false; }
+                double d = ((Double) key).doubleValue();
+                if (d != Math.floor(d) || d < 1 || d > size) { return false; }
+            }
+            return true;
         }
-        for (Enumeration e = table.keys(); e.hasMoreElements();) {
-            Object key = e.nextElement();
-            if ("__metatable".equals(key)) { continue; }
-            if (!(key instanceof Double)) { return false; }
-            double d = ((Double) key).doubleValue();
-            if (d != Math.floor(d) || d < 1 || d > size) { return false; }
-        }
-        return true;
-    }
-    public static Vector toVector(Hashtable table) throws Exception { Vector vec = new Vector(); if (table == null) { return vec; } for (int i = 1; i <= luaLength(table); i++) { vec.addElement(table.get(new Double(i))); } return vec; }
+        public static Vector toVector(Hashtable table) throws Exception { Vector vec = new Vector(); if (table == null) { return vec; } for (int i = 1; i <= luaLength(table); i++) { vec.addElement(table.get(new Double(i))); } return vec; }
+
+
     private Hashtable getMetatable(Object obj) {
         if (!(obj instanceof Hashtable)) { return null; }
         Object mt = ((Hashtable) obj).get("__metatable");
@@ -1744,7 +1745,7 @@ public class Lua {
     private Object metaBinary(String event, Object left, Object right) throws Exception { return callMeta(event, new Object[] { left, right }); }
     // | (Reads honor __index: own key first, then a table chain or a function)
     private Object indexValue(Object obj, Object key) throws Exception {
-        if (!(obj instanceof Hashtable)) { throw new Exception("attempt to index a " + type(obj) + " value"); }
+        if (!(obj instanceof Hashtable)) { throw new Exception("attempt to index a " + Lua.type(obj) + " value"); }
 
         Hashtable table = (Hashtable) obj;
         Object value = unwrap(table.get(key));
@@ -1757,7 +1758,7 @@ public class Lua {
     }
     // | (Writes honor __newindex only when the key is absent, as in Lua)
     private void indexSet(Object obj, Object key, Object value) throws Exception {
-        if (!(obj instanceof Hashtable)) { throw new Exception("attempt to index a " + type(obj) + " value"); }
+        if (!(obj instanceof Hashtable)) { throw new Exception("attempt to index a " + Lua.type(obj) + " value"); }
 
         Hashtable table = (Hashtable) obj;
         Object current = table.get(key);
@@ -1783,7 +1784,7 @@ public class Lua {
         if (fn instanceof LuaFunction) { return ((LuaFunction) fn).call(args); }
 
         Object handler = metaField(fn, "__call");
-        if (!(handler instanceof LuaFunction)) { throw new Exception("attempt to call a " + type(fn) + " value"); }
+        if (!(handler instanceof LuaFunction)) { throw new Exception("attempt to call a " + Lua.type(fn) + " value"); }
 
         Vector full = new Vector();
         full.addElement(fn);
@@ -2137,8 +2138,10 @@ public class Lua {
         public String defCode = null;
         public Vector defLineOffsets = null;
         public int defLine = -1;
-        // | (Screen)
+        // | (Screen / event-thread and background Runnable roles)
         private Object root = null;
+        private Object aux = null;
+        private int gaugeValue = 0;
         private String handler = "";
         // | (su)
         private Form suPromptForm = null;
@@ -2149,6 +2152,7 @@ public class Lua {
         // Config.
         LuaFunction(Vector params, Vector bodyTokens, Hashtable closureScope) { this.params = params; this.bodyTokens = bodyTokens; this.closureScope = closureScope; }
         LuaFunction(String handler, Object root) { this.handler = handler; this.root = root; }
+        LuaFunction(String handler, Object root, Object aux, int gaugeValue) { this.handler = handler; this.root = root; this.aux = aux; this.gaugeValue = gaugeValue; }
         LuaFunction(Hashtable cmds) { this.cmds = cmds; }
         LuaFunction(Hashtable cmds, LuaFunction defaultFn) { this.cmds = cmds; this.defaultFn = defaultFn; }
         LuaFunction(LuaFunction root) { this.root = root; }
@@ -2499,12 +2503,12 @@ public class Lua {
                 case DEBUG_GETINFO:
                     if (args.isEmpty()) { return gotbad(1, "getinfo", "function or level expected"); }
                     else {
-                        Object debugTarget = unwrap(args.elementAt(0));
+                        Object target = unwrap(args.elementAt(0));
                         Hashtable info = new Hashtable();
 
-                        if (debugTarget instanceof LuaFunction) { fillInfo(info, (LuaFunction) debugTarget, -1); } 
+                        if (target instanceof LuaFunction) { fillInfo(info, (LuaFunction) target, -1); } 
                         else {
-                            int level = debugTarget instanceof Double ? ((Double) debugTarget).intValue() : 1;
+                            int level = target instanceof Double ? ((Double) target).intValue() : 1;
                             if (level < 1) {
                                 info.put("what", "C"); info.put("source", "=[C]"); info.put("short_src", "[C]"); info.put("currentline", luaNumber(-1));
                             } else if (level > frameStack.size()) {
@@ -3223,8 +3227,9 @@ public class Lua {
                         String connection = toLuaString(args.elementAt(0)), filter = toLuaString(args.elementAt(1));
                         String midletClass = toLuaString(args.elementAt(2)), sender = args.size() > 3 ? toLuaString(args.elementAt(3)) : null;
                         
-                        // Embedded OpenTTY is not a MIDlet, so it cannot be relaunched by push.
-                        return gotbad(1, "register", "push connections are not available in embedded mode");
+                        try { PushRegistry.registerConnection(connection, midletClass, filter); return TRUE; }
+                        catch (ClassNotFoundException e) { return gotbad(3, "register", "MIDlet class not found: " + midletClass); }
+                        catch (Exception e) { return gotbad(1, "register", midlet.getCatch(e)); }
                     }
                 case PUSH_UNREGISTER:
                     if (args.isEmpty()) { return gotbad(1, "unregister", "connection string expected"); }
@@ -3249,7 +3254,7 @@ public class Lua {
                         } catch (Exception e) { return gotbad(1, "list", midlet.getCatch(e)); }
                     }
                 case PUSH_PENDING: try { return new Boolean(PushRegistry.listConnections(true).length > 0); } catch (Exception e) { return gotbad(1, "hasPending", midlet.getCatch(e)); }
-                case PUSH_SET_ALARM: if (args.size() < 2) { return gotbad(1, "setAlarm", "insufficient arguments"); } else { return gotbad(1, "setAlarm", "push alarms are not available in embedded mode"); } 
+                case PUSH_SET_ALARM: if (args.size() < 2) { return gotbad(1, "setAlarm", "insufficient arguments"); } else { String midletClass = toLuaString(args.elementAt(0)); long time = ((Double) args.elementAt(1)).longValue(); try { return new Double(PushRegistry.registerAlarm(midletClass, time)); } catch (ClassNotFoundException e) { return gotbad(1, "setAlarm", "MIDlet class not found: " + e.getMessage()); } catch (ConnectionNotFoundException e) { return gotbad(1, "setAlarm", "Connection not found: " + e.getMessage()); } } 
                 // Package [graphics]
                 case DISPLAY:
                     if (args.isEmpty()) { }
@@ -3356,7 +3361,8 @@ public class Lua {
                 case APPEND:
                     if (args.size() < 2) { return gotbad(1, "append", "wrong number of arguments"); }
                     else {
-                        Object appendTarget = screenOf(args.elementAt(0)), itemObj = args.elementAt(1);                        
+                        Object appendTarget = screenOf(args.elementAt(0)), itemObj = args.elementAt(1);
+                        
                         if (appendTarget instanceof Form) {
                             Form form = (Form) appendTarget;
                             
@@ -3439,9 +3445,11 @@ public class Lua {
                     if (args.size() < 2) { return gotbad(1, "addCommand", "wrong number of arguments"); }
                     else {
                         Displayable cmdTarget = screenOf(args.elementAt(0));
-                        Object cmdObj = args.elementAt(1);                        
+                        Object cmdObj = args.elementAt(1);
+                        
                         if (cmdTarget == null) { return gotbad(1, "addCommand", "Displayable expected, got " + type(args.elementAt(0))); }
-                        if (!(cmdObj instanceof Command)) { return gotbad(2, "addCommand", "Command expected, got " + type(cmdObj)); }                        
+                        if (!(cmdObj instanceof Command)) { return gotbad(2, "addCommand", "Command expected, got " + type(cmdObj)); }
+                        
                         cmdTarget.addCommand((Command) cmdObj); break;
                     }
                 case HANDLER:
@@ -3481,14 +3489,7 @@ public class Lua {
                         break;
                     }
                 case GETCURRENT: return screenHandle(midlet.display.getCurrent());
-                case VIBRATE: {
-                    int duration = 500;
-                    if (!args.isEmpty()) {
-                        if (args.elementAt(0) instanceof Double) { duration = ((Double) args.elementAt(0)).intValue(); }
-                        else { return gotbad(1, "vibrate", "number expected"); }
-                    }
-                    midlet.display.vibrate(duration); break;
-                }
+                case VIBRATE: midlet.display.vibrate(args.isEmpty() ? 500 : args.elementAt(0) instanceof Double ? ((Double) args.elementAt(0)).intValue() : ((Integer) gotbad(1, "vibrate", "number expected")).intValue()); break;
                 case SETLABEL: if (args.isEmpty()) { break; } else { Object v = itemOf(args.elementAt(0)); Item i = v instanceof Item ? (Item) v : (Item) gotbad(1, "SetLabel", "Item expected, got " + type(args.elementAt(0))); i.setLabel(args.size() > 1 ? toLuaString(args.elementAt(1)) : null); }
                 case GETLABEL: if (args.isEmpty()) { break; } else { Object v = itemOf(args.elementAt(0)); Item i = v instanceof Item ? (Item) v : (Item) gotbad(1, "GetLabel", "Item expected, got " + type(args.elementAt(0))); return i.getLabel(); }
                 case SETTEXT:
@@ -3539,7 +3540,7 @@ public class Lua {
                         else { value = Math.max(0, Math.min(value, 3)); }
 
                         // Gauge.setValue must run on the event thread.
-                        midlet.display.callSerially(new GaugeUpdate(gaugeTarget, value));
+                        midlet.display.callSerially(new LuaFunction("gauge", gaugeTarget, null, value));
                         break;
                     }
                 case GETGAUGE: return args.isEmpty() || !(args.elementAt(0) instanceof Gauge) ? gotbad(1, "GetGauge", "Gauge expected") : new Double(((Gauge) args.elementAt(0)).getValue());
@@ -3995,7 +3996,7 @@ public class Lua {
                     int face = ((Double) spec).intValue();
                     int style = args.size() > 2 && args.elementAt(2) instanceof Double ? ((Double) args.elementAt(2)).intValue() : Font.STYLE_PLAIN;
                     int size = args.size() > 3 && args.elementAt(3) instanceof Double ? ((Double) args.elementAt(3)).intValue() : Font.SIZE_MEDIUM;
-                    Font value = LuaCanvas.safeFont(face, style, size);
+                    Font value = Lua.safeFont(face, style, size);
                     canvas.setFontValue(value == null ? Font.getDefaultFont() : value, "custom");
                 }
                 else { return gotbad(2, where, "font spec string or face number expected, got " + type(spec)); }
@@ -4206,7 +4207,7 @@ public class Lua {
 
             String text = value == null || value == LUA_NIL ? null : toLuaString(value);
             if (name.equals("title")) { canvas.setTitle(text == null ? "" : text); }
-            else if (name.equals("font")) { canvas.setFontValue(LuaCanvas.parseFont(text), text); }
+            else if (name.equals("font")) { canvas.setFontValue(Lua.parseFont(text), text); }
             else if (name.equals("background")) { canvas.setBackgroundValue(canvasColor(value, "graphics.canvas.background")); }
             else if (name.equals("foreground")) { canvas.setForegroundValue(canvasColor(value, "graphics.canvas.foreground")); }
             else if (name.equals("color")) { canvas.setColorValue(canvasColor(value, "graphics.canvas.color")); }
@@ -4397,49 +4398,46 @@ public class Lua {
         }
         private int compareLua(Object a, Object b) { if (a == null && b == null) { return 0; } if (a == null) { return -1; } if (b == null) { return 1; } if (a instanceof Double && b instanceof Double) { double da = ((Double) a).doubleValue(), db = ((Double) b).doubleValue(); return da < db ? -1 : (da > db ? 1 : 0); } String sa = toLuaString(a), sb = toLuaString(b); return sa.compareTo(sb); }
         // |
-
         private int getFieldNumber(Hashtable table, String key, int fallback) { Object val = table.get(key); if (val instanceof Double) { return ((Double) val).intValue(); } try { return Integer.parseInt(toLuaString(val)); } catch (Exception e) { return fallback; } }
         private boolean getFieldBoolean(Hashtable table, String key, boolean fallback) { Object val = table.get(key); if (val instanceof Boolean) { return ((Boolean) val).booleanValue(); } return toLuaString(val).equalsIgnoreCase("true") ? true : fallback; } 
         private int getQuest(String mode) { if (mode == null || mode.length() == 0) { return TextField.ANY; } boolean password = false; if (mode.indexOf("password") != -1) { password = true; mode = midlet.replace(mode, "password", "").trim(); } int base = mode.equals("number") ? TextField.NUMERIC : mode.equals("email") ? TextField.EMAILADDR : mode.equals("phone") ? TextField.PHONENUMBER : mode.equals("decimal") ? TextField.DECIMAL : TextField.ANY; return password ? (base | TextField.PASSWORD) : base; } 
         public int getNumber(String s, int fallback) { try { return Integer.parseInt(s); } catch (Exception e) { return fallback; } } 
     
         private String getFieldValue(Hashtable table, String key, String fallback) { Object val = table.get(key); return val != null ? toLuaString(val) : fallback; }
-        // | (One parser for every font spec: LuaCanvas.parseFont also degrades
+        // | (One parser for every font spec: Lua.parseFont also degrades
         // | gracefully when the device has no font for the combination.)
-        private Font genFont(String params) { return LuaCanvas.parseFont(params); }
+        private Font genFont(String params) { return Lua.parseFont(params); }
         // | (A device can reject a font combination on StringItem.setFont() the
         // | same way Graphics.setFont() does: fall back to the default font.)
         private void setItemFont(StringItem item, String spec) {
             if (item == null) { return; }
-            try { item.setFont(LuaCanvas.parseFont(spec)); }
+            try { item.setFont(Lua.parseFont(spec)); }
             catch (Throwable t) { try { item.setFont(Font.getDefaultFont()); } catch (Throwable ignored) { } }
         }
 
-        public void run() { if (root instanceof LuaFunction) { Vector arg = new Vector(); try { ((LuaFunction) root).call(arg); } catch (Throwable e) { if (!silent) { midlet.print(getTraceback(e), stdout, id, father); } } } }
-
-        // named (non-anonymous) background runner: the SDK preverifier and the
-        // on-device VM choke on the synthetic anon class that a trailing `&`
-        // used to compile into (Lua$LuaFunction$1 -> NoClassDefFoundError)
-        private class BGRunner implements Runnable {
-            private final String cmd;
-            private final String mark;
-            BGRunner(String cmd, String mark) { this.cmd = cmd; this.mark = mark; }
-            public void run() {
+        // Reuses LuaFunction as a named Runnable for event-thread updates and
+        // background shell commands, avoiding extra inner classes (which cost
+        // class headers and can upset the J2ME preverifier).
+        public void run() {
+            if (handler.equals("gauge")) { try { ((Gauge) root).setValue(gaugeValue); } catch (Exception e) { } }
+            else if (handler.equals("ticker")) { try { ((Displayable) root).setTicker((Ticker) aux); } catch (Exception e) { } }
+            else if (handler.equals("bg")) {
                 try {
                     Vector payload = new Vector();
-                    payload.addElement(cmd);
-                    if (mark.equals("builtin")) { payload.addElement(TRUE); }
+                    payload.addElement(root);
+                    if ("builtin".equals(aux)) { payload.addElement(TRUE); }
                     exec(payload);
                 } catch (Exception e) { }
             }
+            else if (root instanceof LuaFunction) { Vector arg = new Vector(); try { ((LuaFunction) root).call(arg); } catch (Throwable e) { if (!silent) { midlet.print(getTraceback(e), stdout, id, father); } } }
         }
 
-        public Double exec(Vector args) throws Exception {
-            if (args.isEmpty()) { return (Double) gotbad(1, "execute", "string expected, got no value"); }
+        public Double exec(Vector callArgs) throws Exception {
+            if (callArgs.isEmpty()) { return (Double) gotbad(1, "execute", "string expected, got no value"); }
             else {
-                int status = 0; InputStream in; boolean builtin = args.size() > 1 ? ((Boolean) args.elementAt(1)).booleanValue() : false;
+                int status = 0; InputStream in; boolean builtin = callArgs.size() > 1 ? ((Boolean) callArgs.elementAt(1)).booleanValue() : false;
 
-                String command = midlet.env(toLuaString(args.elementAt(0)));
+                String command = midlet.env(toLuaString(callArgs.elementAt(0)));
 
                 Vector chain = splitAmpersands(command);
                 if (chain.size() > 1) {
@@ -4459,28 +4457,28 @@ public class Lua {
                 if (amp != -1) {
                     final String bg = command.substring(0, amp).trim();
                     if (bg.length() > 0) {
-                        new Thread(new BGRunner(bg, builtin ? "builtin" : "")).start();
+                        new Thread(new LuaFunction("bg", bg, builtin ? "builtin" : "", 0)).start();
                     }
                     return new Double(0);
                 }
 
                 String mainCommand = midlet.getCommand(command), argument = midlet.getArgument(command);
-                String[] argv = midlet.splitArgs(argument);
+                String[] cmdArgs = midlet.splitArgs(argument);
 
                 Object output = stdout; Hashtable aliases = (Hashtable) father.get("ALIAS");
-                for (int i = 0; i < argv.length; i++) {
-                    if ((argv[i].equals(">") || argv[i].equals(">>")) && i + 1 < argv.length) {
-                        String target = toLuaString(midlet.joinpath(argv[i + 1], father));
+                for (int i = 0; i < cmdArgs.length; i++) {
+                    if ((cmdArgs[i].equals(">") || cmdArgs[i].equals(">>")) && i + 1 < cmdArgs.length) {
+                        String target = toLuaString(midlet.joinpath(cmdArgs[i + 1], father));
                         // ">" truncates, ">>" keeps the current content (print()
                         // appends either way, so truncation has to happen here).
-                        if (argv[i].equals(">")) { midlet.write(target, new byte[0], id, father); }
+                        if (cmdArgs[i].equals(">")) { midlet.write(target, new byte[0], id, father); }
                         output = target;
                         
                         Vector sanitize = new Vector(); StringBuffer buffer = new StringBuffer();
-                        for (int j = 0; j < i; j++) { sanitize.addElement(argv[j]); if (j > 0) buffer.append(' '); buffer.append(argv[j]); }
+                        for (int j = 0; j < i; j++) { sanitize.addElement(cmdArgs[j]); if (j > 0) buffer.append(' '); buffer.append(cmdArgs[j]); }
 
-                        String[] redirected = new String[sanitize.size()];
-                        sanitize.copyInto(redirected); argv = redirected; argument = buffer.toString();
+                        String[] cleaned = new String[sanitize.size()];
+                        sanitize.copyInto(cleaned); cmdArgs = cleaned; argument = buffer.toString();
 
                         break;
                     }
@@ -4490,31 +4488,31 @@ public class Lua {
                 else if (aliases.containsKey(mainCommand) && !builtin) { Vector payload = new Vector(); payload.addElement(((String) aliases.get(mainCommand)) + " " + argument); return exec(payload); }
                 else if ((in = open("/bin/" + mainCommand, father)) != null) { status = ((Integer) popen("/bin/" + mainCommand, midlet.genpid(), argument, id, output, father, in).elementAt(0)).intValue(); }
                 else if (mainCommand.equals(".")) {
-                    if (argv.length == 0) { }
-                    else if ((in = open(midlet.joinpath(argv[0], father), father)) != null) {
-                        status = ((Integer) popen(argv[0], midlet.genpid(), argument.substring(argv[0].length()).trim(), id, output, father, in).elementAt(0)).intValue();
+                    if (cmdArgs.length == 0) { }
+                    else if ((in = open(midlet.joinpath(cmdArgs[0], father), father)) != null) {
+                        status = ((Integer) popen(cmdArgs[0], midlet.genpid(), argument.substring(cmdArgs[0].length()).trim(), id, output, father, in).elementAt(0)).intValue();
                     }
                     else {
-                        midlet.print(". " + argv[0] + ": not found", output, id, father);
+                        midlet.print(". " + cmdArgs[0] + ": not found", output, id, father);
                         status = 127;
                     }
                 }
                 else if (mainCommand.equals("gc")) { System.gc(); }
                 else if (mainCommand.equals("cat")) {
-                    for (int i = 0; i < argv.length; i++) {
+                    for (int i = 0; i < cmdArgs.length; i++) {
                         try {
-                            InputStream input = midlet.getInputStream(midlet.joinpath(argv[i], father), father);
-                            if (input != null) { midlet.print(midlet.read(input, 1024, true), output, id, father); }
-                            else { midlet.print("cat: " + argv[i] + ": not found", output, id, father); status = 2; break; }
+                            InputStream inputStream = midlet.getInputStream(midlet.joinpath(cmdArgs[i], father), father);
+                            if (inputStream != null) { midlet.print(midlet.read(inputStream, 1024, true), output, id, father); }
+                            else { midlet.print("cat: " + cmdArgs[i] + ": not found", output, id, father); status = 2; break; }
                         } catch (Exception e) {
-                            midlet.print("cat: " + argv[i] + ": " + (e instanceof SecurityException ? "permission denied" : "cannot read"), output, id, father);
+                            midlet.print("cat: " + cmdArgs[i] + ": " + (e instanceof SecurityException ? "permission denied" : "cannot read"), output, id, father);
                             status = 127; break;
                         }
                     }
                 }
                 else if (mainCommand.equals("ls")) {
                     Vector payload = new Vector(); StringBuffer buffer = new StringBuffer();
-                    payload.addElement(argv.length == 0 ? (String) father.get("PWD") : midlet.joinpath(argv[0], father));
+                    payload.addElement(cmdArgs.length == 0 ? (String) father.get("PWD") : midlet.joinpath(cmdArgs[0], father));
                     Hashtable items = dirs(payload);
 
                     if (items.isEmpty()) { }
@@ -4538,22 +4536,22 @@ public class Lua {
                     }
                 }
                 else if (mainCommand.equals("su")) {
-                    if (argv.length == 0) {
+                    if (cmdArgs.length == 0) {
                         if (id == 0) { id = 1000; father.put("USER", midlet.username); syncUid(); }
                         else { suPrompt(); }
                     }
-                    else if (argv[0].equals("root")) {
-                        if (argv.length >= 2) {
-                            if (midlet.passwd(argv[1])) { id = 0; father.put("USER", "root"); syncUid(); }
+                    else if (cmdArgs[0].equals("root")) {
+                        if (cmdArgs.length >= 2) {
+                            if (midlet.passwd(cmdArgs[1])) { id = 0; father.put("USER", "root"); syncUid(); }
                             else { midlet.print("Permission denied!", output, id, father); status = 13; }
                         } else {
                             suPrompt();
                         }
                     }
-                    else if (argv.length == 1) {
-                        if (midlet.userID.containsKey(argv[0])) {
-                            id = midlet.getUserID(argv[0]);
-                            father.put("USER", argv[0]);
+                    else if (cmdArgs.length == 1) {
+                        if (midlet.userID.containsKey(cmdArgs[0])) {
+                            id = midlet.getUserID(cmdArgs[0]);
+                            father.put("USER", cmdArgs[0]);
                             syncUid();
                         } else {
                             midlet.print("Permission denied!", output, id, father);
@@ -4576,52 +4574,52 @@ public class Lua {
                 else if (mainCommand.equals("date")) { midlet.print(new java.util.Date().toString(), output, id, father); }
                 else if (mainCommand.equals("whoami")) { midlet.print((String) father.get("USER"), output, id, father); }
                 else if (mainCommand.equals("id")) {
-                    if (argv.length == 0) {
+                    if (cmdArgs.length == 0) {
                         midlet.print("uid=" + id + "(" + midlet.getUser(id) + ")", output, id, father);
                     } else {
-                        for (int i = 0; i < argv.length; i++) {
-                            int uid = midlet.getUserID(argv[i]);
+                        for (int i = 0; i < cmdArgs.length; i++) {
+                            int uid = midlet.getUserID(cmdArgs[i]);
 
-                            if (uid == -1) { midlet.print("id: " + argv[i] + ": not found", output, id, father); status = 127; break; }
-                            else { midlet.print("uid=" + uid + "(" + argv[i] + ")", output, id, father); }
+                            if (uid == -1) { midlet.print("id: " + cmdArgs[i] + ": not found", output, id, father); status = 127; break; }
+                            else { midlet.print("uid=" + uid + "(" + cmdArgs[i] + ")", output, id, father); }
                         }
                     }
                 }
                 else if (mainCommand.equals("alias")) {
-                    if (argv.length == 0) {
+                    if (cmdArgs.length == 0) {
                         for (Enumeration keys = aliases.keys(); keys.hasMoreElements();) {
                             String key = (String) keys.nextElement(), value = (String) aliases.get(key);
                             midlet.print("alias " + key + "='" + value + "'", output, id, father);
                         }
                     } 
                     else {
-                        for (int i = 0; i < argv.length; i++) {
-                            int j = argv[i].indexOf("="); 
+                        for (int i = 0; i < cmdArgs.length; i++) {
+                            int j = cmdArgs[i].indexOf("="); 
                             if (j != -1) {
-                                String key = argv[i].substring(0, j);
-                                StringBuffer value = new StringBuffer(argv[i].substring(j + 1));
-                                while (i + 1 < argv.length && argv[i + 1].indexOf("=") == -1) { value.append(' ').append(argv[++i]); }
+                                String key = cmdArgs[i].substring(0, j);
+                                StringBuffer value = new StringBuffer(cmdArgs[i].substring(j + 1));
+                                while (i + 1 < cmdArgs.length && cmdArgs[i + 1].indexOf("=") == -1) { value.append(' ').append(cmdArgs[++i]); }
                                 aliases.put(key, midlet.getpattern(value.toString()));
                             } else {
-                                if (aliases.containsKey(argv[i])) {
-                                    midlet.print("alias " + argv[i] + "='" + ((String) aliases.get(argv[i])) + "'", output, id, father);
+                                if (aliases.containsKey(cmdArgs[i])) {
+                                    midlet.print("alias " + cmdArgs[i] + "='" + ((String) aliases.get(cmdArgs[i])) + "'", output, id, father);
                                 } else {
-                                    midlet.print("alias: " + argv[i] + ": not found", output, id, father); status = 127;
+                                    midlet.print("alias: " + cmdArgs[i] + ": not found", output, id, father); status = 127;
                                 }
                             }
                         }
                     }
                 }
                 else if (mainCommand.equals("unalias")) {
-                    if (argv.length == 0) { midlet.print("unalias: usage: unalias [-a] name [name ...]", output, id, father); }
-                    else if (argv[0].equals("-a")) { aliases.clear(); }
+                    if (cmdArgs.length == 0) { midlet.print("unalias: usage: unalias [-a] name [name ...]", output, id, father); }
+                    else if (cmdArgs[0].equals("-a")) { aliases.clear(); }
                     else {
-                        for (int i = 0; i < argv.length; i++) {
-                            if (aliases.containsKey(argv[i])) {
-                                aliases.remove(argv[i]);
+                        for (int i = 0; i < cmdArgs.length; i++) {
+                            if (aliases.containsKey(cmdArgs[i])) {
+                                aliases.remove(cmdArgs[i]);
                             }
                             else {
-                                midlet.print("unalias: " + argv[i] + ": not found", output, id, father);
+                                midlet.print("unalias: " + cmdArgs[i] + ": not found", output, id, father);
                                 status = 127;
                                 break;
                             }
@@ -4630,63 +4628,61 @@ public class Lua {
                 }
                 else if (mainCommand.equals("clear")) { if (stdout instanceof StringItem) { ((StringItem) stdout).setText(""); } else if (stdout instanceof StringBuffer) { ((StringBuffer) stdout).setLength(0); } }
                 else if (mainCommand.equals("env") || mainCommand.equals("export") || mainCommand.equals("set")) {
-                    if (argv.length == 0) {
+                    if (cmdArgs.length == 0) {
                         for (Enumeration keys = midlet.attributes.keys(); keys.hasMoreElements();) {
                             String key = (String) keys.nextElement(), value = (String) midlet.attributes.get(key);
                             midlet.print(key + "=" + value, output, id, father);
                         }
                     } else {
-                        for (int i = 0; i < argv.length; i++) {
-                            int j = argv[i].indexOf("="); 
+                        for (int i = 0; i < cmdArgs.length; i++) {
+                            int j = cmdArgs[i].indexOf("="); 
                             if (j != -1) {
-                                String key = argv[i].substring(0, j), value = midlet.getpattern(argv[i].substring(j + 1));
+                                String key = cmdArgs[i].substring(0, j), value = midlet.getpattern(cmdArgs[i].substring(j + 1));
                                 midlet.attributes.put(key, value);
                             } else {
-                                if (midlet.attributes.containsKey(argv[i])) {
-                                    midlet.print(argv[i] + "=" + ((String) midlet.attributes.get(argv[i])), output, id, father);
+                                if (midlet.attributes.containsKey(cmdArgs[i])) {
+                                    midlet.print(cmdArgs[i] + "=" + ((String) midlet.attributes.get(cmdArgs[i])), output, id, father);
                                 } else {
-                                    midlet.print(mainCommand + ": " + argv[i] + ": not found", output, id, father); status = 127;
+                                    midlet.print(mainCommand + ": " + cmdArgs[i] + ": not found", output, id, father); status = 127;
                                 }
                             }
                         }
                     }
                 }
                 else if (mainCommand.equals("unset")) {
-                    if (argv.length == 0) { }
+                    if (cmdArgs.length == 0) { }
                     else {
-                        for (int i = 0; i < argv.length; i++) {
-                            if (midlet.attributes.containsKey(argv[i])) {
-                                midlet.attributes.remove(argv[i]);
+                        for (int i = 0; i < cmdArgs.length; i++) {
+                            if (midlet.attributes.containsKey(cmdArgs[i])) {
+                                midlet.attributes.remove(cmdArgs[i]);
                             }
                             else {
-                                midlet.print("unset: " + argv[i] + ": not found", output, id, father);
+                                midlet.print("unset: " + cmdArgs[i] + ": not found", output, id, father);
                                 status = 127;
                                 break;
                             }
                         }
                     }
                 }
-                else if (mainCommand.equals("host")) { midlet.close(); return new Double(0); }
                 else if (mainCommand.equals("echo")) { midlet.print(argument, output, id, father); }
-                else if (mainCommand.equals("exit")) { Vector payload = new Vector(); payload.addElement(argv.length == 0 ? "0" : argv[0]); payload.addElement(new Boolean(builtin)); exit(payload); }
+                else if (mainCommand.equals("exit")) { Vector payload = new Vector(); payload.addElement(cmdArgs.length == 0 ? "0" : cmdArgs[0]); payload.addElement(new Boolean(builtin)); exit(payload); }
                 else if (mainCommand.equals("pwd")) { midlet.print((String) father.get("PWD"), output, id, father); }
                 else if (mainCommand.equals("cd")) {
                     Vector payload = new Vector();
-                    payload.addElement(argv.length == 0 ? "/home/" : argv[0]);
+                    payload.addElement(cmdArgs.length == 0 ? (id == 0 ? "/root/" : "/home/") : cmdArgs[0]);
                     status = ((Double) chdir(payload)).intValue();
 
-                    if (status == 127) { midlet.print("cd: " + argv[0] + ": not found", output, id, father); }
-                    else if (status == 20) { midlet.print("cd: " + argv[0] + ": found", output, id, father); }
-                    else if (status == 13) { midlet.print("cd: " + argv[0] + ": permission denied", output, id, father); }
+                    if (status == 127) { midlet.print("cd: " + cmdArgs[0] + ": not found", output, id, father); }
+                    else if (status == 20) { midlet.print("cd: " + cmdArgs[0] + ": found", output, id, father); }
+                    else if (status == 13) { midlet.print("cd: " + cmdArgs[0] + ": permission denied", output, id, father); }
                 }
                 else if (mainCommand.equals("chroot")) {
-                    if (argv.length == 0) { midlet.print("chroot: missing operand", output, id, father); status = 127; } 
-                    else if (argv[0].equals("/") || argv[0].startsWith("/mnt/")) { father.put("ROOT", argv[0]); }
-                    else { midlet.print("chroot: " + argv[0] + ": invalid path, usage a mount point", output, id, father); status = 2; }
+                    if (cmdArgs.length == 0) { midlet.print("chroot: missing operand", output, id, father); status = 127; } 
+                    else if (cmdArgs[0].equals("/") || cmdArgs[0].startsWith("/mnt/")) { father.put("ROOT", cmdArgs[0]); }
+                    else { midlet.print("chroot: " + cmdArgs[0] + ": invalid path, usage a mount point", output, id, father); status = 2; }
                 }
                 else if (mainCommand.equals("builtin") || mainCommand.equals("command")) { Vector payload = new Vector(); payload.addElement(argument); payload.addElement(new Boolean(true)); payload.addElement(FALSE); return exec(payload); }
                 else if (mainCommand.equals("false")) { status = 255; }
-                else if (mainCommand.equals("halloween")) { midlet.print("So creepy...", output, id, father); }
                 else { midlet.print(mainCommand + ": not found", output, id, father); status = 127; }
                 
                 return new Double(status);
@@ -4779,7 +4775,12 @@ public class Lua {
             else if (pwd.equals("/home/")) { 
                 String[] files = RecordStore.listRecordStores(); 
                 if (files != null) { 
-                    for (int i = 0; i < files.length; i++) { if (files[i].startsWith("OpenRMS")) { continue; } list.put(new Double(index), files[i]); index++; }
+                    for (int i = 0; i < files.length; i++) {
+                        if (files[i].startsWith("OpenRMS")) { continue; }
+                        String name = files[i];
+                        if (midlet.homeStoreIsDirectory(name)) { name = name + "/"; }
+                        list.put(new Double(index), name); index++;
+                    }
                 } 
             }
             
@@ -4791,6 +4792,29 @@ public class Lua {
                     boolean seen = false;
                     for (Enumeration values = list.elements(); values.hasMoreElements();) { if (entry.equals(values.nextElement())) { seen = true; break; } }
                     if (!seen) { list.put(new Double(index), entry); index++; }
+                }
+            }
+            // /home/<dir>/ subdirs are mounted in fs as "name/"; make sure they
+            // also appear when listing /home even if recordstore listing missed
+            // the marker or a stale plain name slipped in.
+            if (pwd.equals("/home/")) {
+                Vector struct = (Vector) midlet.fs.get("/home/");
+                if (struct != null) {
+                    for (int i = 0; i < struct.size(); i++) {
+                        String entry = (String) struct.elementAt(i);
+                        boolean seen = false;
+                        String plain = entry.endsWith("/") ? entry.substring(0, entry.length() - 1) : entry;
+                        for (Enumeration keys = list.keys(); keys.hasMoreElements();) {
+                            Object k = keys.nextElement();
+                            String v = (String) list.get(k);
+                            if (entry.equals(v) || plain.equals(v)) {
+                                // normalize plain name to "name/" when it's a mounted dir
+                                if (entry.endsWith("/") && plain.equals(v)) { list.put(k, entry); }
+                                seen = true; break;
+                            }
+                        }
+                        if (!seen) { list.put(new Double(index), entry); index++; }
+                    }
                 }
             }
             
@@ -4876,7 +4900,11 @@ public class Lua {
                     Hashtable elfScope = midlet.cloneScope(scope);
                     elfScope.put("USER", midlet.getUser(owner));
                     elfScope.put("_UID", String.valueOf(owner));
-                    Process process = new Process(midlet, "elf", midlet.joinpath(program, scope), midlet.getUser(owner), owner, pid, out, arg, elfScope);
+                    String elfName = program;
+                    int elfSlash = elfName.lastIndexOf('/');
+                    if (elfSlash >= 0) { elfName = elfName.substring(elfSlash + 1); }
+                    if (elfName.length() == 0) { elfName = "elf"; }
+                    Process process = new Process(midlet, elfName, midlet.joinpath(program, scope), midlet.getUser(owner), owner, pid, out, arg, elfScope);
                     process.parentPid = PID;
                     midlet.sys.put(pid, process);
                     
@@ -4949,10 +4977,29 @@ public class Lua {
             silent = true;
             if (PID.equals("1")) { midlet.endSession(); }
             else {
+                Displayable dying = proc.screen;
+                boolean hadScreen = dying != null;
                 proc.exitStatus = args.isEmpty() ? 1 : getNumber(toLuaString(args.elementAt(0)), 1);
                 proc.exited = true;
                 midlet.exited.put(PID, proc);
-                dropProcess();
+                midlet.sys.remove(PID);
+                if (dying != null) { midlet.screenClosed(dying); }
+                if (hadScreen) {
+                    Displayable target = null;
+                    // | Go back to the screen of the process that launched us
+                    // | (e.g. the explorer that opened nano), not to whichever
+                    // | process happens to come last in the table enumeration.
+                    Process parent = proc.parentPid == null ? null : (Process) midlet.sys.get(proc.parentPid);
+                    if (parent != null && parent.screen != null) { target = parent.screen; }
+                    if (target == null) {
+                        for (Enumeration e = midlet.sys.keys(); e.hasMoreElements();) {
+                            Process p = (Process) midlet.sys.get(e.nextElement());
+                            if (p != null && p.screen != null) { target = p.screen; }
+                        }
+                    }
+                    if (target != null) { midlet.display.setCurrent(target); }
+                    else { midlet.endSession(); }
+                }
             }
             if (args.isEmpty()) { throw new Error(); } else { status = getNumber(toLuaString(args.elementAt(0)), 1); }
         }
@@ -5048,16 +5095,6 @@ public class Lua {
         }
     }
 
-    // Gauge updates from a background thread (graphics.SetGauge in a java.run
-    // loop) are posted to the event thread through Display.callSerially. A named
-    // class instead of an anonymous one keeps the J2ME preverifier happy.
-    private class GaugeUpdate implements Runnable {
-        private final Gauge gauge;
-        private final int value;
-        GaugeUpdate(Gauge gauge, int value) { this.gauge = gauge; this.value = value; }
-        public void run() { try { gauge.setValue(value); } catch (Exception e) { } }
-    }
-
     // Displayable.setTicker is only legal on the event thread once the screen
     // is showing (strict CLDC/MIDP implementations throw IllegalStateException
     // otherwise, which used to leave the old ticker scrolling forever because
@@ -5066,14 +5103,58 @@ public class Lua {
     private void setTickerText(Displayable screen, String text) {
         Ticker ticker = text.length() == 0 ? null : new Ticker(text);
         try { screen.setTicker(ticker); }
-        catch (RuntimeException e) { midlet.display.callSerially(new TickerUpdate(screen, ticker)); }
+        catch (RuntimeException e) { midlet.display.callSerially(new LuaFunction("ticker", screen, ticker, 0)); }
     }
 
-    private class TickerUpdate implements Runnable {
-        private final Displayable screen;
-        private final Ticker ticker;
-        TickerUpdate(Displayable screen, Ticker ticker) { this.screen = screen; this.ticker = ticker; }
-        public void run() { try { screen.setTicker(ticker); } catch (Exception e) { } }
+    // | Font spec parser ("monospace bold large", "default", "small"...), shared
+    // | by LCDUI StringItem fonts and graphics.canvas. Kept here so lite builds
+    // | can compile without the canvas implementation.
+    public static Font parseFont(String spec) {
+        if (spec == null || spec.length() == 0 || spec.equalsIgnoreCase("default")) { return Font.getDefaultFont(); }
+        int face = Font.FACE_SYSTEM, style = Font.STYLE_PLAIN, size = Font.SIZE_MEDIUM;
+        String[] tokens = splitSpaces(spec.toLowerCase());
+        for (int i = 0; i < tokens.length; i++) {
+            String token = tokens[i];
+            if (token.equals("system")) { face = Font.FACE_SYSTEM; }
+            else if (token.equals("mono") || token.equals("monospace")) { face = Font.FACE_MONOSPACE; }
+            else if (token.equals("proportional") || token.equals("prop")) { face = Font.FACE_PROPORTIONAL; }
+            else if (token.equals("bold")) { style |= Font.STYLE_BOLD; }
+            else if (token.equals("italic")) { style |= Font.STYLE_ITALIC; }
+            else if (token.equals("ul") || token.equals("underline") || token.equals("underlined")) { style |= Font.STYLE_UNDERLINED; }
+            else if (token.equals("small")) { size = Font.SIZE_SMALL; }
+            else if (token.equals("medium") || token.equals("normal")) { size = Font.SIZE_MEDIUM; }
+            else if (token.equals("large") || token.equals("big")) { size = Font.SIZE_LARGE; }
+        }
+        Font value = safeFont(face, style, size);
+        return value == null ? Font.getDefaultFont() : value;
+    }
+    // | Font.getFont() throws IllegalArgumentException on devices that have no
+    // | font for the requested combination (monospace medium is a common gap on
+    // | Series 40 and Sagem phones). Degrade instead of crashing: drop the face,
+    // | then the style, then the size, and finally fall back to the default.
+    public static Font safeFont(int face, int style, int size) {
+        Font value = tryFont(face, style, size);
+        if (value == null && face != Font.FACE_SYSTEM) { value = tryFont(Font.FACE_SYSTEM, style, size); }
+        if (value == null && style != Font.STYLE_PLAIN) { value = tryFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, size); }
+        if (value == null && size != Font.SIZE_MEDIUM) { value = tryFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM); }
+        return value;
+    }
+    private static Font tryFont(int face, int style, int size) {
+        try { return Font.getFont(face, style, size); }
+        catch (Throwable t) { return null; }
+    }
+    private static String[] splitSpaces(String text) {
+        Vector parts = new Vector();
+        int start = -1;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == ' ' || ch == '\t' || ch == ',') { if (start >= 0) { parts.addElement(text.substring(start, i)); start = -1; } }
+            else if (start < 0) { start = i; }
+        }
+        if (start >= 0) { parts.addElement(text.substring(start)); }
+        String[] result = new String[parts.size()];
+        for (int i = 0; i < parts.size(); i++) { result[i] = (String) parts.elementAt(i); }
+        return result;
     }
 }
 // |

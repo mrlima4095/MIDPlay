@@ -41,7 +41,7 @@ public class OpenTTY implements CommandListener {
     // embedded in MIDPlay the JAD says 26.10, but every OpenTTY script and the
     // package sources expect 1.19 (http://opentty.fun/apps/1.19/).
     public static final String VERSION = "1.19.2";
-    public static final String BUILD = "2026-1.19.2-04x84";
+    public static final String BUILD = "2026-1.19.2-04x86";
     public String username = read("/home/OpenRMS", globals), build = BUILD;
     // | (Boot Menu / chroot)
     public String chroot = "";

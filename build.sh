@@ -65,6 +65,7 @@ find_jdk8() {
       /Library/Java/JavaVirtualMachines/*/Contents/Home \
       /opt/homebrew/opt/openjdk@8/libexec/openjdk.jdk/Contents/Home \
       /opt/homebrew/Cellar/temurin@8/*/libexec/openjdk.jdk/Contents/Home \
+      "$HOME"/jdk8* "$HOME"/jdk* \
       "$HOME/.sdkman/candidates/java/"*; do
     if [ -x "$cand/bin/javac" ] && "$cand/bin/javac" -version 2>&1 | grep -q '1\.8'; then
       echo "$cand"; return 0
