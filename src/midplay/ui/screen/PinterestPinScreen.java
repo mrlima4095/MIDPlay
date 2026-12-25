@@ -135,29 +135,47 @@ public final class PinterestPinScreen extends BaseForm {
                         loading = false;
                         String error = PinterestApi.parseError(text);
                         if (error.length() > 0) {
+                          // Older deployed proxies do not implement op=related yet;
+                          // fall back to a pin search with the same title/description.
+                          if (error.indexOf("unknown op") >= 0) {
+                            final String query =
+                                description.length() == 0 ? title : title + " " + description;
+                            if (query.length() > 0) {
+                              MIDPlay.startOperation(
+                                  new HttpTextOperation(
+                                      PinterestApi.searchPinsUrl(query, ""),
+                                      new HttpTextOperation.Listener() {
+                                        public void onText(final String fallbackText) {
+                                          navigator.callSerially(
+                                              new Runnable() {
+                                                public void run() {
+                                                  showRelatedResults(
+                                                      fallbackText, id, query, true);
+                                                }
+                                              });
+                                        }
+
+                                        public void onError(final Exception e) {
+                                          navigator.callSerially(
+                                              new Runnable() {
+                                                public void run() {
+                                                  navigator.dismissAlert();
+                                                  navigator.showAlert(
+                                                      e.toString(), AlertType.ERROR);
+                                                }
+                                              });
+                                        }
+                                      }));
+                              return;
+                            }
+                          }
                           navigator.dismissAlert();
                           navigator.showAlert(error, AlertType.ERROR);
                           return;
                         }
-                        Vector pins = PinterestApi.parsePins(text);
-                        if (pins.size() == 0) {
-                          navigator.dismissAlert();
-                          navigator.showAlert(Lang.tr("pinterest.empty"), AlertType.INFO);
-                          return;
-                        }
                         String query =
                             description.length() == 0 ? title : title + " " + description;
-                        navigator.forward(
-                            new PinterestResultsScreen(
-                                navigator,
-                                PinterestResultsScreen.SOURCE_RELATED_PINS,
-                                id,
-                                query,
-                                "",
-                                "",
-                                Lang.tr("pinterest.related"),
-                                pins,
-                                PinterestApi.parseBookmark(text)));
+                        showRelatedResults(text, id, query, false);
                       }
                     });
               }
@@ -173,6 +191,34 @@ public final class PinterestPinScreen extends BaseForm {
                     });
               }
             }));
+  }
+
+  private void showRelatedResults(
+      String text, String id, String query, boolean searchFallback) {
+    String error = PinterestApi.parseError(text);
+    if (error.length() > 0) {
+      navigator.dismissAlert();
+      navigator.showAlert(error, AlertType.ERROR);
+      return;
+    }
+    Vector pins = PinterestApi.parsePins(text);
+    if (pins.size() == 0) {
+      navigator.dismissAlert();
+      navigator.showAlert(Lang.tr("pinterest.empty"), AlertType.INFO);
+      return;
+    }
+    navigator.forward(
+        new PinterestResultsScreen(
+            navigator,
+            PinterestResultsScreen.SOURCE_RELATED_PINS,
+            id,
+            query,
+            "",
+            "",
+            Lang.tr("pinterest.related"),
+            pins,
+            PinterestApi.parseBookmark(text),
+            searchFallback));
   }
 
   private void updateSaveCommands() {

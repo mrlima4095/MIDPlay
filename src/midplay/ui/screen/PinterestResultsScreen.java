@@ -35,6 +35,7 @@ public final class PinterestResultsScreen extends BaseList {
   private final String sourceQuery;
   private final String sourceSlug;
   private final String sourceBoardId;
+  private final boolean relatedSearchFallback;
   private final Vector items;
   private final Hashtable ids = new Hashtable();
   private final Hashtable thumbCache = new Hashtable();
@@ -85,12 +86,28 @@ public final class PinterestResultsScreen extends BaseList {
       String title,
       Vector items,
       String bookmark) {
+    this(navigator, source, sourceId, sourceQuery, sourceSlug, sourceBoardId,
+        title, items, bookmark, false);
+  }
+
+  public PinterestResultsScreen(
+      Navigator navigator,
+      int source,
+      String sourceId,
+      String sourceQuery,
+      String sourceSlug,
+      String sourceBoardId,
+      String title,
+      Vector items,
+      String bookmark,
+      boolean relatedSearchFallback) {
     super(title, navigator);
     this.source = source;
     this.sourceId = sourceId == null ? "" : sourceId;
     this.sourceQuery = sourceQuery == null ? "" : sourceQuery;
     this.sourceSlug = sourceSlug == null ? "" : sourceSlug;
     this.sourceBoardId = sourceBoardId == null ? "" : sourceBoardId;
+    this.relatedSearchFallback = relatedSearchFallback;
     this.items = items == null ? new Vector() : items;
     this.bookmark = bookmark == null ? "" : bookmark;
     hasMore = this.bookmark.length() > 0;
@@ -456,6 +473,9 @@ public final class PinterestResultsScreen extends BaseList {
       return PinterestApi.boardPinsUrl(sourceId, sourceSlug, sourceBoardId, bookmark);
     }
     if (source == SOURCE_RELATED_PINS) {
+      if (relatedSearchFallback) {
+        return PinterestApi.searchPinsUrl(sourceQuery, bookmark);
+      }
       return PinterestApi.relatedUrl(sourceId, sourceQuery, "", bookmark);
     }
     if (source == SOURCE_HOME) {
