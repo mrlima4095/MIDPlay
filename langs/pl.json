@@ -820,7 +820,16 @@
     "download_removed": "Pobrane usunięto",
     "offline": "offline",
     "continue_loading": "Wczytaj więcej stron",
-    "parse_error": "Nie udało się odczytać odpowiedzi Wattpada"
+    "parse_error": "Nie udało się odczytać odpowiedzi Wattpada",
+    "reader_mode": "Tryb czytania",
+    "reader_mode_legacy": "Klasyczny interfejs",
+    "reader_mode_canvas": "Czytnik",
+    "comments_total": "Komentarze ({0})",
+    "paragraph_comments": "Komentarze akapitu",
+    "no_paragraph_comments": "Brak komentarzy do tego akapitu",
+    "open_image": "Otwórz obraz",
+    "reader_loading_image": "Ładowanie obrazu...",
+    "reader_image_error": "Nie można załadować obrazu"
   },
   "speedtest": {
     "title": "Test prędkości sieci",

@@ -33,6 +33,7 @@ public final class WattpadStoryScreen extends BaseList {
   private final String authorUsername;
   private final String cover;
   private final Vector parts;
+  private final int storyCommentCount;
   private final Command synopsisCommand;
   private final Command continueCommand;
   private final Command detailsCommand;
@@ -56,6 +57,7 @@ public final class WattpadStoryScreen extends BaseList {
         story == null ? "" : story.details,
         story == null ? "" : story.author,
         story == null ? "" : story.cover,
+        story == null ? 0 : story.commentCount,
         false);
   }
 
@@ -71,6 +73,7 @@ public final class WattpadStoryScreen extends BaseList {
         WattpadDownloadManager.getInstance().getLocalDetails(storyId),
         WattpadDownloadManager.getInstance().getLocalAuthor(storyId),
         WattpadDownloadManager.getInstance().getLocalCover(storyId),
+        0,
         true);
   }
 
@@ -83,6 +86,7 @@ public final class WattpadStoryScreen extends BaseList {
       String details,
       String authorUsername,
       String cover,
+      int storyCommentCount,
       boolean offline) {
     super(shorten(storyTitle), navigator);
     this.storyId = storyId == null ? "" : storyId;
@@ -93,6 +97,7 @@ public final class WattpadStoryScreen extends BaseList {
     this.details = details == null ? "" : details;
     this.authorUsername = authorUsername == null ? "" : authorUsername;
     this.cover = cover == null ? "" : cover;
+    this.storyCommentCount = storyCommentCount;
     synopsisCommand = new Command(Lang.tr("wattpad.synopsis"), Command.SCREEN, 1);
     continueCommand = new Command(Lang.tr("wattpad.continue"), Command.SCREEN, 2);
     detailsCommand = new Command(Lang.tr("wattpad.story_details"), Command.SCREEN, 3);
@@ -360,7 +365,11 @@ public final class WattpadStoryScreen extends BaseList {
       addCommand(continueCommand);
       continueAdded = true;
     }
-    navigator.forward(new WattpadReaderScreen(navigator, storyId, storyTitle, parts, index, page));
+    if (SettingsManager.getInstance().getWattpadReaderMode() == Configuration.WATTPAD_READER_CANVAS) {
+      navigator.forward(new WattpadCanvasReaderScreen(navigator, storyId, storyTitle, parts, index, page, storyCommentCount));
+    } else {
+      navigator.forward(new WattpadReaderScreen(navigator, storyId, storyTitle, parts, index, page));
+    }
   }
 
   private static String shorten(String title) {

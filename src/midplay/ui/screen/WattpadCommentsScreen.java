@@ -25,6 +25,8 @@ import midplay.util.Lang;
 public final class WattpadCommentsScreen extends BaseList {
   private final String namespace;
   private final String resourceId;
+  private final String paragraphId;
+  private final boolean v4Paragraph;
   private final Command reloadCommand;
   private final Command moreCommand;
   private final Vector items = new Vector();
@@ -36,7 +38,12 @@ public final class WattpadCommentsScreen extends BaseList {
 
   /** Comments of a chapter. */
   public WattpadCommentsScreen(Navigator navigator, String partId, String chapterTitle) {
-    this(navigator, WattpadApi.COMMENTS_PARTS, partId, commentsTitle(chapterTitle));
+    this(navigator, WattpadApi.COMMENTS_PARTS, partId, commentsTitle(chapterTitle), null, false);
+  }
+
+  /** Comments for a specific paragraph (v4). */
+  public WattpadCommentsScreen(Navigator navigator, String partId, String paragraphId, String title, boolean paragraph) {
+    this(navigator, WattpadApi.COMMENTS_PARTS, partId, title, paragraphId, paragraph);
   }
 
   private static String commentsTitle(String chapterTitle) {
@@ -52,9 +59,16 @@ public final class WattpadCommentsScreen extends BaseList {
 
   private WattpadCommentsScreen(
       Navigator navigator, String namespace, String resourceId, String title) {
+    this(navigator, namespace, resourceId, title, null, false);
+  }
+
+  private WattpadCommentsScreen(
+      Navigator navigator, String namespace, String resourceId, String title, String paragraphId, boolean v4Paragraph) {
     super(title, navigator);
     this.namespace = namespace == null ? WattpadApi.COMMENTS_PARTS : namespace;
     this.resourceId = resourceId == null ? "" : resourceId;
+    this.paragraphId = paragraphId == null ? "" : paragraphId;
+    this.v4Paragraph = v4Paragraph && this.paragraphId.length() > 0;
     reloadCommand = new Command(Lang.tr("wattpad.reload"), Command.SCREEN, 2);
     moreCommand = new Command(Lang.tr("wattpad.more_comments"), Command.SCREEN, 3);
     addCommand(reloadCommand);
@@ -117,9 +131,12 @@ public final class WattpadCommentsScreen extends BaseList {
             loading = false;
           }
         });
+    final String url = v4Paragraph
+        ? WattpadApi.paragraphCommentsUrl(resourceId, paragraphId, requestCursor)
+        : WattpadApi.commentsUrl(namespace, resourceId, requestCursor);
     MIDPlay.startOperation(
         new HttpTextOperation(
-            WattpadApi.commentsUrl(namespace, resourceId, requestCursor),
+            url,
             new HttpTextOperation.Listener() {
               public void onText(final String response) {
                 navigator.callSerially(
@@ -158,7 +175,7 @@ public final class WattpadCommentsScreen extends BaseList {
                           items.addElement(comment);
                           added++;
                         }
-                        String next = WattpadApi.parseCommentsAfter(response);
+                        String next = v4Paragraph ? WattpadApi.parseV4CommentsNext(response) : WattpadApi.parseCommentsAfter(response);
                         hasMore = next.length() > 0 && !next.equals(requestCursor);
                         cursor = next;
                         updateMoreCommand();

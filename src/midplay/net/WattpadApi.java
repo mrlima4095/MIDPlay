@@ -28,7 +28,8 @@ public final class WattpadApi {
   /** Indexes into the chapter rows returned by {@link #parseParts}. */
   public static final int PART_ID = 0;
   public static final int PART_TITLE = 1;
-  public static final int PART_SIZE = 2;
+  public static final int PART_COMMENTS = 2;
+  public static final int PART_SIZE = 3;
 
   /** Indexes into the user rows returned by {@link #parseUsers}. */
   public static final int USER_NAME = 0;
@@ -42,7 +43,8 @@ public final class WattpadApi {
   public static final int COMMENT_CREATED = 3;
   public static final int COMMENT_LIKES = 4;
   public static final int COMMENT_REPLIES = 5;
-  public static final int COMMENT_SIZE = 6;
+  public static final int COMMENT_PARAGRAPH = 6;
+  public static final int COMMENT_SIZE = 7;
 
   /** Resource namespaces used by the comments API. */
   public static final String COMMENTS_PARTS = "parts";
@@ -60,6 +62,7 @@ public final class WattpadApi {
     public String author = "";
     public String cover = "";
     public String error = "";
+    public int commentCount = 0;
 
     /** Message to show when {@link #parts} is empty: server error, or a parse failure. */
     public String errorMessage() {
@@ -281,6 +284,21 @@ public final class WattpadApi {
     return route("https://www.wattpad.com/api/v3/story_parts/" + partId);
   }
 
+  /** Comments for a specific paragraph of a chapter (v4 endpoint), routed through proxy. */
+  public static String paragraphCommentsUrl(String partId, String paragraphId, String offsetId) {
+    StringBuffer url = new StringBuffer();
+    url.append("https://www.wattpad.com/v4/parts/")
+        .append(partId)
+        .append("/comments?limit=")
+        .append(COMMENTS_LIMIT)
+        .append("&paragraphId=")
+        .append(Utils.urlEncode(paragraphId));
+    if (offsetId != null && offsetId.length() > 0) {
+      url.append("&offsetId=").append(Utils.urlEncode(offsetId));
+    }
+    return route(url.toString());
+  }
+
   /**
    * Comments of a chapter ({@code parts}) or of another comment ({@code comments}), already routed
    * through the proxy. {@code after} is the cursor returned by {@link #parseCommentsAfter}.
@@ -308,6 +326,30 @@ public final class WattpadApi {
   /** One page of a chapter's text, already routed through the proxy. */
   public static String chapterUrl(String partId, int page) {
     return route("https://www.wattpad.com/apiv2/?m=storytext&id=" + partId + "&page=" + page);
+  }
+
+  private static String decodeSimple(String s) {
+    if (s == null || s.indexOf('%') < 0) return s == null ? "" : s;
+    StringBuffer out = new StringBuffer();
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if (c == '%' && i + 2 < s.length()) {
+        try {
+          int v = Integer.parseInt(s.substring(i + 1, i + 3), 16);
+          out.append((char) v);
+          i += 2;
+          continue;
+        } catch (Exception ignored) {}
+      }
+      if (c == '+') { out.append(' '); continue; }
+      out.append(c);
+    }
+    return out.toString();
+  }
+
+  /** Public web URL for a story. */
+  public static String storyWebUrl(String storyId) {
+    return "https://www.wattpad.com/story/" + storyId;
   }
 
   private static String route(String url) {
@@ -420,6 +462,7 @@ public final class WattpadApi {
       data.details = storyDetails(story);
       data.author = authorUsername(story);
       data.error = errorOf(story);
+      data.commentCount = story.getInt("commentCount", 0);
     } catch (Exception e) {
       // valid stays false so the caller can show the parse-error message.
     }
@@ -672,11 +715,73 @@ public final class WattpadApi {
         String[] row = new String[PART_SIZE];
         row[PART_ID] = id;
         row[PART_TITLE] = part.getString("title", "");
+        row[PART_COMMENTS] = Integer.toString(part.getInt("commentCount", 0));
         result.addElement(row);
       }
     } catch (Exception e) {
     }
     return result;
+  }
+
+  /** Extracts the paragraph id from a v5 comment resource id (partId_paragraphId_commentId_hash). */
+  public static String commentParagraphId(String resourceId) {
+    if (resourceId == null) return "";
+    int first = resourceId.indexOf('_');
+    if (first < 0) return "";
+    int second = resourceId.indexOf('_', first + 1);
+    if (second <= first + 1) return "";
+    return resourceId.substring(first + 1, second);
+  }
+
+  /** Parses v4 part comments (array-like response with "comments" and "nextUrl"/"total"). */
+  public static Vector parseV4Comments(String json) {
+    Vector result = new Vector();
+    try {
+      JSONObject root = JSON.getObject(json);
+      JSONArray comments = root.getArray("comments");
+      if (comments == null) return result;
+      for (int i = 0; i < comments.size(); i++) {
+        JSONObject comment = comments.getObject(i);
+        if (comment == null) continue;
+        String author = "";
+        try {
+          JSONObject user = comment.getObject("author");
+          if (user != null) author = user.getString("name", "");
+        } catch (Exception ignored) {}
+        if (author.length() == 0) author = Lang.tr("wattpad.unknown_author");
+        String id = comment.getString("id", "");
+        String[] row = new String[COMMENT_SIZE];
+        row[COMMENT_ID] = id == null ? "" : id;
+        row[COMMENT_AUTHOR] = author;
+        row[COMMENT_BODY] = HtmlText.toText(comment.getString("body", ""));
+        row[COMMENT_CREATED] = comment.getString("createDate", "");
+        row[COMMENT_LIKES] = "0";
+        row[COMMENT_REPLIES] = Integer.toString(comment.getInt("numReplies", 0));
+        String para = comment.getString("paragraphId", "");
+        row[COMMENT_PARAGRAPH] = para == null ? "" : para;
+        result.addElement(row);
+      }
+    } catch (Exception e) {
+    }
+    return result;
+  }
+
+  /** Next offset id for v4 comments pagination, or empty. */
+  public static String parseV4CommentsNext(String json) {
+    try {
+      String next = JSON.getObject(json).getString("nextUrl", "");
+      if (next == null || next.length() == 0) return "";
+      // nextUrl contains offsetId=...
+      int p = next.indexOf("offsetId=");
+      if (p < 0) return "";
+      String v = next.substring(p + 9);
+      int amp = v.indexOf('&');
+      if (amp >= 0) v = v.substring(0, amp);
+      // minimal decode for %23/# and +
+      return decodeSimple(v);
+    } catch (Exception e) {
+      return "";
+    }
   }
 
   /** Parses the comments endpoint into rows laid out with the {@code COMMENT_*} indexes. */
@@ -685,7 +790,8 @@ public final class WattpadApi {
     try {
       JSONArray comments = JSON.getObject(json).getArray("comments");
       if (comments == null) {
-        return result;
+        // fallback for v4 shape
+        return parseV4Comments(json);
       }
       for (int i = 0; i < comments.size(); i++) {
         JSONObject comment = comments.getObject(i);
@@ -729,6 +835,11 @@ public final class WattpadApi {
         row[COMMENT_CREATED] = comment.getString("created", "");
         row[COMMENT_LIKES] = Integer.toString(likes);
         row[COMMENT_REPLIES] = Integer.toString(comment.getInt("replyCount", 0));
+        String para = comment.getString("paragraphId", "");
+        if (para == null || para.length() == 0) {
+          para = commentParagraphId(id);
+        }
+        row[COMMENT_PARAGRAPH] = para == null ? "" : para;
         result.addElement(row);
       }
     } catch (Exception e) {

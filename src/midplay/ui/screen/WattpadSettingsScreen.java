@@ -23,6 +23,7 @@ public final class WattpadSettingsScreen extends BaseForm {
   private final TextField ttsField;
   private final String savedPath;
   private final String savedTts;
+  private final ChoiceGroup readerGroup;
   private final ChoiceGroup languageGroup;
   private final int[] languageIds;
   private final ChoiceGroup toggles;
@@ -31,6 +32,7 @@ public final class WattpadSettingsScreen extends BaseForm {
   private final int savedPage;
   private final int savedLanguage;
   private final int savedMature;
+  private final int savedReaderMode;
 
   public WattpadSettingsScreen(Navigator navigator) {
     super(Lang.tr("wattpad.settings_title"), navigator);
@@ -39,6 +41,7 @@ public final class WattpadSettingsScreen extends BaseForm {
     savedTts = settings.getText2VoiceUrl();
     savedLanguage = settings.getWattpadLanguage();
     savedMature = settings.getCurrentWattpadMature();
+    savedReaderMode = settings.getWattpadReaderMode();
 
     pageField =
         new TextField(
@@ -55,6 +58,12 @@ public final class WattpadSettingsScreen extends BaseForm {
     ttsField =
         new TextField(Lang.tr("wattpad.settings_text2voice"), savedTts, 256, TextField.URL);
     append(ttsField);
+
+    readerGroup = new ChoiceGroup(Lang.tr("wattpad.reader_mode"), ChoiceGroup.EXCLUSIVE);
+    readerGroup.append(Lang.tr("wattpad.reader_mode_legacy"), null);
+    readerGroup.append(Lang.tr("wattpad.reader_mode_canvas"), null);
+    readerGroup.setSelectedIndex(savedReaderMode == Configuration.WATTPAD_READER_LEGACY ? 0 : 1, true);
+    append(readerGroup);
 
     languageIds = WattpadApi.getLanguageIds();
     String[] languages = new String[languageIds.length + 1];
@@ -107,13 +116,15 @@ public final class WattpadSettingsScreen extends BaseForm {
         || !savedPath.equals(pathField.getString().trim())
         || !savedTts.equals(ttsField.getString().trim())
         || savedLanguage != selectedLanguage()
-        || savedMature != selectedMature();
+        || savedMature != selectedMature()
+        || savedReaderMode != selectedReaderMode();
   }
 
   private void save() {
     int page = parsePage(pageField.getString());
     int language = selectedLanguage();
     int mature = selectedMature();
+    int readerMode = selectedReaderMode();
     try {
       if (page != savedPage) {
         settings.saveWattpadPageChars(page);
@@ -131,6 +142,9 @@ public final class WattpadSettingsScreen extends BaseForm {
       }
       if (mature != savedMature) {
         settings.saveWattpadMature(mature);
+      }
+      if (readerMode != savedReaderMode) {
+        settings.saveWattpadReaderMode(readerMode);
       }
       navigator.back();
     } catch (RecordStoreException e) {
@@ -159,6 +173,12 @@ public final class WattpadSettingsScreen extends BaseForm {
     return toggles.isSelected(matureIndex)
         ? Configuration.WATTPAD_MATURE_ON
         : Configuration.WATTPAD_MATURE_OFF;
+  }
+
+  private int selectedReaderMode() {
+    return readerGroup.getSelectedIndex() == 0
+        ? Configuration.WATTPAD_READER_LEGACY
+        : Configuration.WATTPAD_READER_CANVAS;
   }
 
   private static int parsePage(String value) {

@@ -820,7 +820,16 @@
     "download_removed": "Đã xóa bản tải",
     "offline": "ngoại tuyến",
     "continue_loading": "Tải thêm trang",
-    "parse_error": "Không thể đọc phản hồi của Wattpad"
+    "parse_error": "Không thể đọc phản hồi của Wattpad",
+    "reader_mode": "Chế độ đọc",
+    "reader_mode_legacy": "Giao diện cũ",
+    "reader_mode_canvas": "Trình đọc",
+    "comments_total": "Bình luận ({0})",
+    "paragraph_comments": "Bình luận đoạn",
+    "no_paragraph_comments": "Không có bình luận cho đoạn này",
+    "open_image": "Mở ảnh",
+    "reader_loading_image": "Đang tải ảnh...",
+    "reader_image_error": "Không thể tải ảnh"
   },
   "speedtest": {
     "title": "Kiểm tra tốc độ mạng",

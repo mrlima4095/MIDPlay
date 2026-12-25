@@ -889,7 +889,16 @@
     "listen_error": "Não foi possível gerar o áudio",
     "listen_empty": "Não há texto carregado para ouvir",
     "listen_download": "Baixar áudio do capítulo",
-    "settings_text2voice": "Servidor de áudio (text2voice)"
+    "settings_text2voice": "Servidor de áudio (text2voice)",
+    "reader_mode": "Modo de leitura",
+    "reader_mode_legacy": "Interface clássica",
+    "reader_mode_canvas": "Leitor",
+    "comments_total": "Comentários ({0})",
+    "paragraph_comments": "Comentários do parágrafo",
+    "no_paragraph_comments": "Sem comentários neste parágrafo",
+    "open_image": "Abrir imagem",
+    "reader_loading_image": "Carregando imagem...",
+    "reader_image_error": "Não foi possível carregar a imagem"
   },
   "speedtest": {
     "title": "Teste de velocidade",

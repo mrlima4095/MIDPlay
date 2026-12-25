@@ -820,7 +820,16 @@
     "download_removed": "ההורדה הוסרה",
     "offline": "לא מקוון",
     "continue_loading": "טעינת עמודים נוספים",
-    "parse_error": "לא ניתן לקרוא את התגובה של Wattpad"
+    "parse_error": "לא ניתן לקרוא את התגובה של Wattpad",
+    "reader_mode": "מצב קריאה",
+    "reader_mode_legacy": "ממשק קלאסי",
+    "reader_mode_canvas": "קורא",
+    "comments_total": "({0}) תגובות",
+    "paragraph_comments": "תגובות לפסקה",
+    "no_paragraph_comments": "אין תגובות לפסקה זו",
+    "open_image": "פתח תמונה",
+    "reader_loading_image": "...טוען תמונה",
+    "reader_image_error": "לא ניתן לטעון תמונה"
   },
   "speedtest": {
     "title": "בדיקת מהירות רשת",

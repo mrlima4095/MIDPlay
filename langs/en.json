@@ -889,7 +889,16 @@
     "listen_error": "Could not generate audio",
     "listen_empty": "No loaded text to listen to",
     "listen_download": "Download chapter audio",
-    "settings_text2voice": "Audio server (text2voice)"
+    "settings_text2voice": "Audio server (text2voice)",
+    "reader_mode": "Reader mode",
+    "reader_mode_legacy": "Legacy UI",
+    "reader_mode_canvas": "Reader",
+    "comments_total": "Comments ({0})",
+    "paragraph_comments": "Paragraph comments",
+    "no_paragraph_comments": "No comments for this paragraph",
+    "open_image": "Open image",
+    "reader_loading_image": "Loading image...",
+    "reader_image_error": "Could not load image"
   },
   "speedtest": {
     "title": "Network speed test",

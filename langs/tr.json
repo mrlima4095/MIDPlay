@@ -820,7 +820,16 @@
     "download_removed": "İndirme kaldırıldı",
     "offline": "çevrimdışı",
     "continue_loading": "Daha fazla sayfa yükle",
-    "parse_error": "Wattpad yanıtı okunamadı"
+    "parse_error": "Wattpad yanıtı okunamadı",
+    "reader_mode": "Okuyucu modu",
+    "reader_mode_legacy": "Klasik arayüz",
+    "reader_mode_canvas": "Okuyucu",
+    "comments_total": "Yorumlar ({0})",
+    "paragraph_comments": "Paragraf yorumları",
+    "no_paragraph_comments": "Bu paragraf için yorum yok",
+    "open_image": "Resmi aç",
+    "reader_loading_image": "Resim yükleniyor...",
+    "reader_image_error": "Resim yüklenemedi"
   },
   "speedtest": {
     "title": "Ağ hız testi",
