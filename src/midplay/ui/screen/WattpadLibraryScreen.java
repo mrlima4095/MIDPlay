@@ -10,8 +10,6 @@ import javax.microedition.lcdui.List;
 import midplay.MIDPlay;
 import midplay.net.HttpTextOperation;
 import midplay.net.WattpadApi;
-import midplay.store.Configuration;
-import midplay.store.SettingsManager;
 import midplay.store.WattpadDownloadManager;
 import midplay.store.WattpadProgressManager;
 import midplay.ui.BaseList;
@@ -432,7 +430,8 @@ public final class WattpadLibraryScreen extends BaseList {
     }
     WattpadProgressManager.getInstance()
         .record(storyId, storyTitle, index, parts.size(), chapterTitle, page);
-    navigator.forward(new WattpadReaderScreen(navigator, storyId, storyTitle, parts, index, page, 0));
+    navigator.forward(
+        new WattpadReaderScreen(navigator, storyId, storyTitle, parts, index, page));
   }
 
   private void showSortMenu() {

@@ -168,7 +168,7 @@ public final class WattpadScreen extends BaseForm {
     }
     WattpadProgressManager.getInstance()
         .record(storyId, storyTitle, index, parts.size(), chapterTitle, page);
-    navigator.forward(new WattpadReaderScreen(navigator, storyId, storyTitle, parts, index, page, 0));
+    navigator.forward(new WattpadReaderScreen(navigator, storyId, storyTitle, parts, index, page));
   }
 
   private static int parseInt(String value) {
