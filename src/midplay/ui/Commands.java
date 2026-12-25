@@ -73,6 +73,10 @@ public class Commands {
     return get("player.play", Command.OK, 1);
   }
 
+  public static Command playerStart() {
+    return get("player.start", Command.SCREEN, 2);
+  }
+
   public static Command playerNext() {
     return get("player.next", Command.SCREEN, 2);
   }

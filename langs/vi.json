@@ -119,6 +119,7 @@
   "player": {
     "next": "Bài tiếp theo",
     "play": "Phát",
+    "start": "Bắt đầu",
     "previous": "Bài trước",
     "repeat": "Lặp lại",
     "show_playlist": "Xem playlist",

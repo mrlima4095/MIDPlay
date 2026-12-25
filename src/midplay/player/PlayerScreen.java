@@ -145,6 +145,7 @@ public final class PlayerScreen extends Canvas
   private void manageCommands(boolean add) {
     Command[] commands = {
       Commands.back(),
+      Commands.playerStart(),
       Commands.playerPlay(),
       Commands.playerStop(),
       Commands.playerVolume(),
@@ -535,6 +536,8 @@ public final class PlayerScreen extends Canvas
       next();
     } else if (c == Commands.playerPrevious()) {
       previous();
+    } else if (c == Commands.playerStart()) {
+      midplay.ui.PlayerNavHelper.showStartPicker(navigator);
     } else if (c == Commands.playerPlay()) {
       getPlayerGUI().toggle();
     } else if (c == Commands.playerStop()) {

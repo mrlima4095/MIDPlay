@@ -767,13 +767,7 @@ public class MIDPlay extends MIDlet implements MainMenuScreen.MenuHost, MP.Host,
   }
 
   private void goToPlayerScreen() {
-    PlayerNavHelper.clearSubappReturn();
-    PlayerScreen currentPlayerScreen = getPlayerScreen();
-    if (currentPlayerScreen != null) {
-      navigator.forward(currentPlayerScreen);
-    } else {
-      navigator.showAlert(Lang.tr(Configuration.PLAYER_STATUS_STOPPED), AlertType.INFO);
-    }
+    PlayerNavHelper.showNowPlaying(navigator);
   }
 
   private void goToSearchScreen() {

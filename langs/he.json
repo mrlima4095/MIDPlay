@@ -119,6 +119,7 @@
   "player": {
     "next": "הבא",
     "play": "נגן",
+    "start": "התחל",
     "previous": "הקודם",
     "repeat": "חזרה",
     "show_playlist": "הצג רשימת השמעה",

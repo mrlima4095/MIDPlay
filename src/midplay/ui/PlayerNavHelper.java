@@ -7,7 +7,8 @@ import midplay.model.Track;
 import midplay.model.Tracks;
 import midplay.net.JsonOperation;
 import midplay.player.PlayerScreen;
-import midplay.store.Configuration;
+import midplay.ui.screen.NowPlayingStartPickerScreen;
+import midplay.ui.screen.NowPlayingStartScreen;
 import midplay.store.RecentManager;
 import midplay.util.Lang;
 
@@ -89,7 +90,7 @@ public final class PlayerNavHelper {
     if (playerScreen != null) {
       navigator.forward(playerScreen);
     } else {
-      navigator.showAlert(Lang.tr(Configuration.PLAYER_STATUS_STOPPED), AlertType.INFO);
+      navigator.forward(new NowPlayingStartScreen(navigator));
     }
   }
 
@@ -104,12 +105,17 @@ public final class PlayerNavHelper {
     }
     PlayerScreen playerScreen = MIDPlay.getPlayerScreen();
     if (playerScreen == null) {
-      navigator.showAlert(Lang.tr(Configuration.PLAYER_STATUS_STOPPED), AlertType.INFO);
+      navigator.forward(new NowPlayingStartScreen(navigator), returnScreen);
       return;
     }
     subappReturnScreen = returnScreen;
     subappReturnAction = onReturn;
     navigator.forward(playerScreen, returnScreen);
+  }
+
+  /** Opens the "Iniciar" picker from the player or the stopped "Now Playing" screen. */
+  public static void showStartPicker(Navigator navigator) {
+    navigator.forward(new NowPlayingStartPickerScreen(navigator));
   }
 
   /**

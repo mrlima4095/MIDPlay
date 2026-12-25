@@ -119,6 +119,7 @@
   "player": {
     "next": "Następny",
     "play": "Odtwórz",
+    "start": "Rozpocznij",
     "previous": "Poprzedni",
     "repeat": "Powtórz",
     "show_playlist": "Pokaż playlisty",

@@ -119,6 +119,7 @@
   "player": {
     "next": "Sonraki",
     "play": "Çal",
+    "start": "Başlat",
     "previous": "Önceki",
     "repeat": "Tekrarla",
     "show_playlist": "Çalma Listesini Göster",

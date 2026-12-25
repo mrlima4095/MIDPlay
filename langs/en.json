@@ -199,6 +199,7 @@
   "player": {
     "next": "Next",
     "play": "Play",
+    "start": "Start",
     "previous": "Previous",
     "repeat": "Repeat",
     "show_playlist": "Show Playlist",
