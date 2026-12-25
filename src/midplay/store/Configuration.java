@@ -159,10 +159,6 @@ public class Configuration {
   public static final int WATTPAD_MATURE_OFF = 0;
   public static final int WATTPAD_MATURE_ON = 1;
 
-  public static final int WATTPAD_READER_LEGACY = 0;
-  public static final int WATTPAD_READER_CANVAS = 1;
-  public static final int DEFAULT_WATTPAD_READER_MODE = WATTPAD_READER_CANVAS;
-
   public static final String SERVICE_NCT = "NCT";
   public static final String SERVICE_SOUNDCLD = "SoundCloud";
   public static final String SERVICE_YTMUSIC = "YTMusic";

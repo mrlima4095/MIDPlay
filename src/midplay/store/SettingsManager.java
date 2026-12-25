@@ -38,7 +38,6 @@ public class SettingsManager {
   private static String currentText2VoiceUrl;
   private static int currentWattpadPageChars;
   private static int currentWattpadMature;
-  private static int currentWattpadReaderMode;
   private static int currentWattpadLanguage;
   private static String currentPinterestApiUrl;
   private static String currentPinterestImageProxy;
@@ -169,7 +168,6 @@ public class SettingsManager {
     currentListPageSize =
         settings.getInt("listPageSize", Configuration.DEFAULT_LIST_PAGE_SIZE);
     currentWattpadMature = settings.getInt("wattpadMature", Configuration.WATTPAD_MATURE_OFF);
-    currentWattpadReaderMode = settings.getInt("wattpadReaderMode", Configuration.DEFAULT_WATTPAD_READER_MODE);
     currentWattpadLanguage = settings.getInt("wattpadLanguage", 0);
     currentPinterestApiUrl =
         settings.getString("pinterestApiUrl", Configuration.DEFAULT_PINTEREST_API_URL);
@@ -248,7 +246,6 @@ public class SettingsManager {
     settings.put("text2voiceUrl", Configuration.DEFAULT_TEXT2VOICE_URL);
     settings.put("wattpadPageChars", Configuration.DEFAULT_WATTPAD_PAGE_CHARS);
     settings.put("wattpadMature", Configuration.WATTPAD_MATURE_OFF);
-    settings.put("wattpadReaderMode", Configuration.DEFAULT_WATTPAD_READER_MODE);
     settings.put("wattpadLanguage", 0);
     settings.put("pinterestApiUrl", Configuration.DEFAULT_PINTEREST_API_URL);
     settings.put("pinterestImageProxy", Configuration.DEFAULT_PINTEREST_IMAGE_PROXY);
@@ -537,18 +534,6 @@ public class SettingsManager {
   public void saveWattpadMature(int mature) throws RecordStoreException {
     saveSetting("wattpadMature", mature);
     currentWattpadMature = mature;
-  }
-
-  public int getWattpadReaderMode() {
-    return currentWattpadReaderMode;
-  }
-
-  public void saveWattpadReaderMode(int mode) throws RecordStoreException {
-    int value = mode == Configuration.WATTPAD_READER_LEGACY
-        ? Configuration.WATTPAD_READER_LEGACY
-        : Configuration.WATTPAD_READER_CANVAS;
-    saveSetting("wattpadReaderMode", value);
-    currentWattpadReaderMode = value;
   }
 
   /** Wattpad language id used to filter searches, or 0 for every language. */

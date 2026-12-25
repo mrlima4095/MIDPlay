@@ -365,11 +365,7 @@ public final class WattpadStoryScreen extends BaseList {
       addCommand(continueCommand);
       continueAdded = true;
     }
-    if (SettingsManager.getInstance().getWattpadReaderMode() == Configuration.WATTPAD_READER_CANVAS) {
-      navigator.forward(new WattpadCanvasReaderScreen(navigator, storyId, storyTitle, parts, index, page, storyCommentCount));
-    } else {
-      navigator.forward(new WattpadReaderScreen(navigator, storyId, storyTitle, parts, index, page));
-    }
+    navigator.forward(new WattpadReaderScreen(navigator, storyId, storyTitle, parts, index, page, storyCommentCount));
   }
 
   private static String shorten(String title) {

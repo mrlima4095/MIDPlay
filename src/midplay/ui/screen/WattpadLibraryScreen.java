@@ -432,11 +432,7 @@ public final class WattpadLibraryScreen extends BaseList {
     }
     WattpadProgressManager.getInstance()
         .record(storyId, storyTitle, index, parts.size(), chapterTitle, page);
-    if (SettingsManager.getInstance().getWattpadReaderMode() == Configuration.WATTPAD_READER_CANVAS) {
-      navigator.forward(new WattpadCanvasReaderScreen(navigator, storyId, storyTitle, parts, index, page, 0));
-    } else {
-      navigator.forward(new WattpadReaderScreen(navigator, storyId, storyTitle, parts, index, page));
-    }
+    navigator.forward(new WattpadReaderScreen(navigator, storyId, storyTitle, parts, index, page, 0));
   }
 
   private void showSortMenu() {
