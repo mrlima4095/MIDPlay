@@ -8,7 +8,7 @@ import midplay.model.Tracks;
 import midplay.net.JsonOperation;
 import midplay.player.PlayerScreen;
 import midplay.ui.screen.NowPlayingStartPickerScreen;
-import midplay.ui.screen.NowPlayingStartScreen;
+import midplay.ui.screen.NowPlayingStoppedAlert;
 import midplay.store.RecentManager;
 import midplay.util.Lang;
 
@@ -90,7 +90,7 @@ public final class PlayerNavHelper {
     if (playerScreen != null) {
       navigator.forward(playerScreen);
     } else {
-      navigator.forward(new NowPlayingStartScreen(navigator));
+      navigator.forwardModalAlert(NowPlayingStoppedAlert.create(navigator));
     }
   }
 
@@ -105,7 +105,7 @@ public final class PlayerNavHelper {
     }
     PlayerScreen playerScreen = MIDPlay.getPlayerScreen();
     if (playerScreen == null) {
-      navigator.forward(new NowPlayingStartScreen(navigator), returnScreen);
+      navigator.forwardModalAlert(NowPlayingStoppedAlert.create(navigator), returnScreen);
       return;
     }
     subappReturnScreen = returnScreen;

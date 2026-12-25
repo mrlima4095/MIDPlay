@@ -21,6 +21,7 @@ public class Navigator {
   private Displayable beforeAlert;
   private Displayable rootView;
   private Displayable dialogReturn;
+  private boolean modalAlert;
 
   public Navigator(MIDlet midlet) {
     this.midlet = midlet;
@@ -30,6 +31,44 @@ public class Navigator {
 
   public void forward(final Displayable newView) {
     forward(newView, null);
+  }
+
+  /**
+   * Shows a FOREVER alert with commands as a real step in navigation history, so
+   * screens opened from it come back to this alert before returning to the screen
+   * that opened "Now Playing".
+   */
+  public void forwardModalAlert(final Alert alert) {
+    forwardModalAlert(alert, null);
+  }
+
+  public void forwardModalAlert(final Alert alert, final Displayable returnTo) {
+    if (alert == null) {
+      return;
+    }
+    Display.getDisplay(this.midlet)
+        .callSerially(
+            new Runnable() {
+              public void run() {
+                Display display = Display.getDisplay(midlet);
+                Displayable current = display.getCurrent();
+                if (returnTo != null) {
+                  navStack.push(returnTo);
+                } else if (current != null && !(current instanceof Alert)) {
+                  navStack.push(current);
+                } else if (current instanceof Alert && beforeAlert != null) {
+                  navStack.push(beforeAlert);
+                } else if (navStack.isEmpty() && rootView != null) {
+                  navStack.push(rootView);
+                }
+                if (rootView == null && current != null && !(current instanceof Alert)) {
+                  rootView = current;
+                }
+                beforeAlert = null;
+                modalAlert = true;
+                display.setCurrent(alert);
+              }
+            });
   }
 
   /**
@@ -47,6 +86,7 @@ public class Navigator {
                 Display display = Display.getDisplay(midlet);
                 Displayable current = display.getCurrent();
                 if (newView instanceof Alert) {
+                  modalAlert = false;
                   if (current != null && !(current instanceof Alert)) {
                     beforeAlert = current;
                   }
@@ -60,8 +100,12 @@ public class Navigator {
                   if (returnTo != null) {
                     navStack.push(returnTo);
                     beforeAlert = null;
+                    modalAlert = false;
                   } else if (current instanceof Alert) {
-                    if (beforeAlert != null) {
+                    if (modalAlert) {
+                      navStack.push(current);
+                      modalAlert = false;
+                    } else if (beforeAlert != null) {
                       navStack.push(beforeAlert);
                     } else if (rootView != null) {
                       navStack.push(rootView);
@@ -117,6 +161,7 @@ public class Navigator {
                 Displayable previous = (Displayable) navStack.pop();
                 Display.getDisplay(midlet).setCurrent(previous);
                 beforeAlert = null;
+                modalAlert = previous instanceof Alert;
                 if (after != null) after.run();
               }
             });
@@ -147,6 +192,7 @@ public class Navigator {
                   previous = rootView;
                 }
                 beforeAlert = null;
+                modalAlert = false;
                 Alert alert = new Alert(null, text, null, alertType);
                 alert.setTimeout(Configuration.ALERT_TIMEOUT);
                 if (previous != null) {
@@ -180,6 +226,7 @@ public class Navigator {
                   navStack.pop();
                 }
                 beforeAlert = null;
+                modalAlert = target instanceof Alert;
                 Display.getDisplay(midlet).setCurrent(target);
               }
             });
@@ -188,6 +235,7 @@ public class Navigator {
   public void clear() {
     navStack.removeAllElements();
     beforeAlert = null;
+    modalAlert = false;
     rootView = null;
     dialogReturn = null;
   }
@@ -388,6 +436,7 @@ public class Navigator {
                 if (!(current instanceof Alert)) {
                   return;
                 }
+                modalAlert = false;
                 if (beforeAlert != null) {
                   display.setCurrent(beforeAlert);
                   beforeAlert = null;
