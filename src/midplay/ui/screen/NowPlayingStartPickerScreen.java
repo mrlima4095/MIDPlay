@@ -5,6 +5,7 @@ import javax.microedition.lcdui.Command;
 import javax.microedition.lcdui.CommandListener;
 import javax.microedition.lcdui.Displayable;
 import javax.microedition.lcdui.List;
+import midplay.store.Configuration;
 import midplay.ui.Commands;
 import midplay.ui.Navigator;
 import midplay.util.Lang;
@@ -20,9 +21,9 @@ public final class NowPlayingStartPickerScreen extends List implements CommandLi
   public NowPlayingStartPickerScreen(Navigator navigator) {
     super(Lang.tr("player.start"), List.IMPLICIT);
     this.navigator = navigator;
-    append(Lang.tr("menu.search"), null);
-    append(Lang.tr("menu.favorites"), null);
-    append(Lang.tr("menu.downloads"), null);
+    append(Lang.tr("menu.search"), Configuration.searchIcon);
+    append(Lang.tr("menu.favorites"), Configuration.favoriteIcon);
+    append(Lang.tr("menu.downloads"), Configuration.musicIcon);
     addCommand(Commands.back());
     setCommandListener(this);
   }
